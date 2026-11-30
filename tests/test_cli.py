@@ -301,9 +301,14 @@ class CLIHeadlessTests(unittest.TestCase):
         validation_output = stdout_stream.getvalue()
         # it's expected that these keys are missing because the only
         # key we included was the workspace_dir
-        expected_warning = [(['carbon_pools_path', 'lulc_bas_path'],
-                            validation_messages.MISSING_KEY)]
-        self.assertEqual(validation_output, str(expected_warning))
+        expected_warning = [
+            (['carbon_pools_path', 'lulc_bas_path'], validation_messages.MISSING_KEY),
+            (['target_pixelsize_id'], validation_messages.MISSING_SOURCE_DATA.format(
+                dataset_name='baseline LULC')),
+            (['target_projection_id'], validation_messages.MISSING_SOURCE_DATA.format(
+                dataset_name='baseline LULC'))]
+        for warning in expected_warning:
+            self.assertIn(str(warning), validation_output)
         self.assertEqual(exit_cm.exception.code, 0)
 
     def test_validate_coastal_blue_carbon_missing_workspace(self):
@@ -394,7 +399,7 @@ class CLIHeadlessTests(unittest.TestCase):
         stdout_json = json.loads(stdout)
         self.assertEqual(len(stdout_json), 1)
         # Some required keys are missing, so we have validation results
-        self.assertEqual(len(stdout_json['validation_results']), 1)
+        self.assertEqual(len(stdout_json['validation_results']), 3)
 
         # Validation returned successfully, so error code 0 even though there
         # are warnings.
