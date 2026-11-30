@@ -282,19 +282,23 @@ def report(file_registry: dict[str, str], args_dict: dict,
     """
 
     # Input rasters: LULC, reference evapotranspiration
-    lulc_raster_heading = gettext('Land Use/Land Cover Input')
+    # Plot intermediate outputs (aligned/reprojected) instead of raw inputs.
+    lulc_raster_heading = gettext(
+        'Land Use/Land Cover (aligned & reprojected)')
     (lulc_img_src,
      lulc_legend_html) = raster_utils.plot_categorical_raster_with_table(
-        [args_dict['lulc_raster_path']])
-    lulc_filename = os.path.basename(args_dict['lulc_raster_path'])
+        [file_registry['lulc']])
+    lulc_filename = os.path.basename(file_registry['lulc'])
+    # For caption, use description from input spec.
     lulc_desc = model_spec.get_input('lulc_raster_path').about
     lulc_caption = f'{lulc_filename}:{lulc_desc}'
 
     et0_raster_heading = gettext(
-        'Reference Evapotranspiration Input')
+        'Reference Evapotranspiration (aligned & reprojected)')
     et0_raster_plot_configs = [
-        RasterPlotConfig(args_dict['ref_eto_raster_path'],
+        RasterPlotConfig(file_registry['ref_eto'],
                          RasterDatatype.continuous,
+                         # For caption, use description from input spec.
                          model_spec.get_input('ref_eto_raster_path'),
                          colormap='Greens'),
     ]
