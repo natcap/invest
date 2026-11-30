@@ -56,8 +56,9 @@ MODEL_SPEC = spec.ModelSpec(
         spec.N_WORKERS,
         spec.AOI.model_copy(update=dict(
             about=gettext(
-                "If included, the raster input(s) will be clipped to the AOI at the"
-                " beginning of the model run."
+                "If included, the AOI will be used at the beginning of the model run"
+                " to clip the input raster(s) and mask out pixels that don't overlap"
+                " the AOI's polygons."
             ),
             required=False)),
         spec.SingleBandRasterInput(
@@ -485,8 +486,6 @@ def execute(args):
             lulc_raster_path_list.append(args[lulc_key])
             aligned_lulc_raster_path_list.append(
                     file_registry[f'aligned_lulc_{scenario_type}'])
-
-            raster_info = pygeoprocessing.get_raster_info(args[lulc_key])
             valid_scenarios.append(scenario_type)
 
     target_projection_wkt = utils.get_raster_or_vector_projection(

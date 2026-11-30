@@ -117,7 +117,7 @@ Carbon Storage and Sequestration
   for the model outputs. If not specified, the model will use the
   projection of the Baseline LULC raster.
   (`#2757 <https://github.com/natcap/invest/issues/2757>`_)
-* The model now has an optional AOI input that can be used to clip the
+* The model now has an optional AOI input that can be used to clip and mask the
   input raster(s). (`#2837 <https://github.com/natcap/invest/issues/2837>`_)
 
 Coastal Vulnerability
