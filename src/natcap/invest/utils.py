@@ -1021,8 +1021,24 @@ def base_model_id(model_id: str) -> str:
     return model_id.split('@')[0]
 
 
+def _wgs84_longitudinal_degrees_to_meters(degrees, latitude):
+    a = 6378137  # wgs84 equatorial radius meters
+    meters_per_degree = (2*numpy.pi*a) / 360
+    r = numpy.cos(numpy.radians(latitude)) * a
+    meters = (r / a) * meters_per_degree * degrees
+    return meters
+
+
+def _wgs84_latitudinal_degrees_to_meters(degrees):
+    b = 6356752.3142
+    meters_per_degree = 2*numpy.pi*b / 360
+    meters = meters_per_degree * degrees
+    return meters
+
+
 def get_raster_pixel_size_in_target_proj_units(
-        raster_path, target_projection_wkt, square_pixels=False):
+        raster_path, target_projection_wkt, square_pixels=False,
+        center_lat=None):
     """Get pixel size of a raster in units of `target_projection_wkt`.
 
     Use gdal to auto calculate the target pixel size if transforming
@@ -1039,6 +1055,9 @@ def get_raster_pixel_size_in_target_proj_units(
             absolute value of the pixel width and height will be the same and
             equal to the mean of the original pixel width and height in the
             target projection units.
+        center_lat (float): latitude centroid where ``raster_path``'s pixel
+            size should be computed in units of target_projection_wkt. Only
+            used if ``raster_path`` is not projected.
 
     Raises:
         ValueError if target projection is not projected.
@@ -1068,12 +1087,26 @@ def get_raster_pixel_size_in_target_proj_units(
             return raster_info['pixel_size']
     # Otherwise ask GDAL what the raster would look like warped to target CRS.
     src_ds = gdal.OpenEx(raster_path, gdal.OF_RASTER)
-    transformer = gdal.Transformer(
-        src_ds, None, [f'DST_SRS={target_srs}'])
-    target_warp = gdal.SuggestedWarpOutput(src_ds, transformer)
-    pixel_width = target_warp.geotransform[1]
-    pixel_height = target_warp.geotransform[5]
-    src_ds = None
+    if raster_srs.IsProjected():
+        transformer = gdal.Transformer(
+            src_ds, None, [f'DST_SRS={target_srs}'])
+        target_warp = gdal.SuggestedWarpOutput(src_ds, transformer)
+        pixel_width = target_warp.geotransform[1]
+        pixel_height = target_warp.geotransform[5]
+        src_ds = None
+    elif raster_srs.GetAngularUnitsName() == "degree":
+        if not center_lat:
+            pixel_size_deg = raster_info['pixel_size']  # x, y
+            gt = raster_info['geotransform']
+            cols, rows = raster_info['raster_size']
+            _, center_lat = gdal.ApplyGeoTransform(gt, cols / 2.0, rows / 2.0)
+        pixel_width = _wgs84_longitudinal_degrees_to_meters(pixel_size_deg[0],
+                                                            center_lat)
+        pixel_height = _wgs84_latitudinal_degrees_to_meters(pixel_size_deg[1])
+
+    else:
+        raise ValueError("Raster must be projected or have units of degrees.")
+
     if square_pixels:
         tgt_pixel_size = float(numpy.mean([abs(pixel_width), abs(pixel_height)]))
         return (tgt_pixel_size, -tgt_pixel_size)
