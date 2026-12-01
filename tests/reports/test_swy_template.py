@@ -18,7 +18,6 @@ def _get_render_args(model_spec):
     args_dict = {'suffix': 'test'}
     img_src = 'bAse64eNcoDEdIMagE'
     output_stats_table = '<table class="test__output-stats-table"></table>'
-    input_stats_table = '<table class="test__input-stats-table"></table>'
     stats_table_note = 'This is a test!'
     raster_group_caption = 'This is another test!'
     stream_caption = ['stream.tif:Stream map.']
@@ -52,7 +51,6 @@ def _get_render_args(model_spec):
         'outputs_caption': outputs_caption,
         'qf_rasters': None,
         'output_raster_stats_table': output_stats_table,
-        'input_raster_stats_table': input_stats_table,
         'inputs_img_src': img_src,
         'inputs_caption': inputs_caption,
         'lulc_caption': lulc_caption,
@@ -92,7 +90,7 @@ class SeasonalWaterYieldTemplateTests(unittest.TestCase):
 
         sections = soup.find_all(class_='accordion-section')
         # Includes quickflow raster section and monthly qf + b charts section
-        self.assertEqual(len(sections), 11)
+        self.assertEqual(len(sections), 10)
 
         self.assertEqual(
             soup.h1.string, f'InVEST Results: {MODEL_SPEC.model_title}')
@@ -106,7 +104,7 @@ class SeasonalWaterYieldTemplateTests(unittest.TestCase):
 
         sections = soup.find_all(class_='accordion-section')
         # No quickflow raster section or monthly qf + b charts section
-        self.assertEqual(len(sections), 9)
+        self.assertEqual(len(sections), 8)
 
         self.assertEqual(
             soup.h1.string, f'InVEST Results: {MODEL_SPEC.model_title}')

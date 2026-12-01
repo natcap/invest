@@ -301,9 +301,6 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
     output_raster_stats_table = raster_utils.raster_workspace_summary(
             file_registry).to_html(na_rep='')
 
-    input_raster_stats_table = raster_utils.raster_inputs_summary(
-            args_dict, model_spec).to_html(na_rep='')
-
     inputs_img_src = raster_utils.plot_and_base64_encode_rasters(
             input_raster_config_list)
     inputs_raster_caption = raster_utils.caption_raster_list(
@@ -335,7 +332,6 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
             outputs_caption=output_raster_caption,
             qf_rasters=qf_rasters,
             output_raster_stats_table=output_raster_stats_table,
-            input_raster_stats_table=input_raster_stats_table,
             inputs_img_src=inputs_img_src,
             inputs_caption=inputs_raster_caption,
             aligned_inputs_caption=report_constants.ALIGNED_INPUTS_CAPTION,

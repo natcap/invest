@@ -76,9 +76,6 @@ def report(file_registry, args_dict, model_spec, target_html_filepath,
     lulc_caption = (f"{os.path.basename(file_registry['aligned_lulc'])}:"
                     f"{model_spec.get_input('lulc_path').about}")
 
-    input_raster_stats_table = raster_utils.raster_inputs_summary(
-        args_dict, model_spec).to_html(na_rep='')
-
     model_description = model_spec.about
     model_description += gettext(
         """
@@ -112,7 +109,6 @@ def report(file_registry, args_dict, model_spec, target_html_filepath,
             ws_vector_table=ws_vector_table,
             ws_vector_totals_table=ws_vector_totals_table,
             output_raster_stats_table=output_raster_stats_table,
-            input_raster_stats_table=input_raster_stats_table,
             stats_table_note=report_constants.STATS_TABLE_NOTE,
             aligned_inputs_caption=report_constants.ALIGNED_INPUTS_CAPTION,
             model_spec_outputs=model_spec.outputs,

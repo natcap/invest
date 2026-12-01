@@ -18,7 +18,6 @@ def _get_render_args(model_spec):
     args_dict = {'suffix': 'test'}
     img_src = 'bAse64eNcoDEdIMagE'
     output_stats_table = '<table class="test__output-stats-table"></table>'
-    input_stats_table = '<table class="test__input-stats-table"></table>'
     watershed_table = '<table class="test__watersheds-table"></table>'
     stats_table_note = 'This is a test!'
     raster_group_caption = 'This is another test!'
@@ -53,14 +52,13 @@ def _get_render_args(model_spec):
         'subwatershed_results': None,
         'table_columns_note': table_columns_note,
         'output_raster_stats_table': output_stats_table,
-        'input_raster_stats_table': input_stats_table,
         'inputs_img_src': img_src,
         'inputs_caption': inputs_caption,
         'lulc_caption': lulc_caption,
         'lulc_img_src': img_src,
         'lulc_legend_html': lulc_legend_html,
-        'aligned_inputs_caption': aligned_inputs_caption,
         'aggregate_map_source_list': agg_map_source_list,
+        'aligned_inputs_caption': aligned_inputs_caption,
         'model_spec_outputs': model_spec.outputs
     }
 
@@ -84,7 +82,7 @@ class AnnualWaterYieldTemplateTests(unittest.TestCase):
         soup = BeautifulSoup(html, BSOUP_HTML_PARSER)
 
         sections = soup.find_all(class_='accordion-section')
-        self.assertEqual(len(sections), 9)
+        self.assertEqual(len(sections), 8)
 
         plots = soup.select('#sw_wyield_vol')
         self.assertEqual(len(plots), 1)
@@ -114,7 +112,7 @@ class AnnualWaterYieldTemplateTests(unittest.TestCase):
         soup = BeautifulSoup(html, BSOUP_HTML_PARSER)
 
         sections = soup.find_all(class_='accordion-section')
-        self.assertEqual(len(sections), 8)
+        self.assertEqual(len(sections), 7)
 
         self.assertEqual(
             soup.h1.string, f'InVEST Results: {MODEL_SPEC.model_title}')
@@ -135,7 +133,7 @@ class AnnualWaterYieldTemplateTests(unittest.TestCase):
         soup = BeautifulSoup(html, BSOUP_HTML_PARSER)
 
         sections = soup.find_all(class_='accordion-section')
-        self.assertEqual(len(sections), 8)
+        self.assertEqual(len(sections), 7)
 
         self.assertEqual(
             soup.h1.string, f'InVEST Results: {MODEL_SPEC.model_title}')

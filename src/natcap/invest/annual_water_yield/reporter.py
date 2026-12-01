@@ -198,9 +198,6 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
     output_raster_stats_table = raster_utils.raster_workspace_summary(
         file_registry).to_html(na_rep='')
 
-    input_raster_stats_table = raster_utils.raster_inputs_summary(
-        args_dict, model_spec).to_html(na_rep='')
-
     with open(target_html_filepath, 'w', encoding='utf-8') as target_file:
         target_file.write(TEMPLATE.render(
             report_script=model_spec.reporter,
@@ -227,7 +224,6 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
             lulc_img_src=lulc_img_src,
             lulc_legend_html=lulc_legend_html,
             lulc_caption=lulc_caption,
-            input_raster_stats_table=input_raster_stats_table,
             inputs_img_src=inputs_img_src,
             inputs_caption=inputs_raster_caption,
             aligned_inputs_caption=report_constants.ALIGNED_INPUTS_CAPTION,
