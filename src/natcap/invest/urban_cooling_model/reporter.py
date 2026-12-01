@@ -393,9 +393,6 @@ def report(file_registry: dict[str, str], args_dict: dict,
     biophysical_raster_caption = raster_utils.caption_raster_list(
         biophysical_raster_plot_configs)
 
-    input_raster_stats_table = raster_utils.raster_inputs_summary(
-        args_dict, model_spec).to_html(na_rep='')
-
     output_raster_stats_table = raster_utils.raster_workspace_summary(
         file_registry).to_html(na_rep='')
 
@@ -436,7 +433,6 @@ def report(file_registry: dict[str, str], args_dict: dict,
             biophysical_raster_caption=biophysical_raster_caption,
             raster_group_caption=report_constants.RASTER_GROUP_CAPTION,
             output_raster_stats_table=output_raster_stats_table,
-            input_raster_stats_table=input_raster_stats_table,
             stats_table_note=report_constants.STATS_TABLE_NOTE,
             model_spec_outputs=model_spec.outputs,
         ))

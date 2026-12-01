@@ -266,8 +266,6 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         input_raster_config_list)
     input_raster_caption = raster_utils.caption_raster_list(
         input_raster_config_list)
-    input_raster_stats_table = raster_utils.raster_inputs_summary(
-        args_dict, model_spec).to_html(na_rep='')
 
     output_raster_stats_table = raster_utils.raster_workspace_summary(
         file_registry).to_html(na_rep='')
@@ -341,7 +339,6 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
             lulc_caption=lulc_caption,
             raster_group_caption=report_constants.RASTER_GROUP_CAPTION,
             output_raster_stats_table=output_raster_stats_table,
-            input_raster_stats_table=input_raster_stats_table,
             stats_table_note=report_constants.STATS_TABLE_NOTE,
             cases_map_json=cases_map_json,
             cost_map_json=cost_map_json,

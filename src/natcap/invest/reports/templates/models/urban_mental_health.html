@@ -137,17 +137,6 @@
     content_grid(input_items)
   )}}
 
-  {{ accordion_section(
-    'Input Raster Stats',
-    content_grid([
-      (stats_table_note, 100),
-      (wide_table(
-        input_raster_stats_table | safe,
-        font_size_px=16
-      ), 100)
-    ])
-  )}}
-
   <h2 class="section-header">Metadata</h2>
 
   {{
