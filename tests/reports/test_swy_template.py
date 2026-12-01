@@ -30,6 +30,7 @@ def _get_render_args(model_spec):
     agg_map_source_list = ['/source/file.shp']
     lulc_legend_html = '<table class="test__lulc-legend-table"></table>'
     lulc_caption = ['lulc.tif: LULC map']
+    aligned_inputs_caption = 'These are aligned inputs!'
 
     return {
         'report_script': model_spec.reporter,
@@ -63,6 +64,7 @@ def _get_render_args(model_spec):
         'vri_sum_map_json': vegalite_json,
         'vri_sum_map_caption': caption,
         'aggregate_map_source_list': agg_map_source_list,
+        'aligned_inputs_caption': aligned_inputs_caption,
         'model_spec_outputs': model_spec.outputs
     }
 

@@ -29,6 +29,7 @@ def _get_render_args(model_spec):
     table_columns_note = "A note about table columns."
     lulc_legend_html = '<table class="test__lulc-legend-table"></table>'
     lulc_caption = ['lulc.tif: LULC map']
+    aligned_inputs_caption = 'These are aligned inputs!'
 
     return {
         'report_script': model_spec.reporter,
@@ -58,6 +59,7 @@ def _get_render_args(model_spec):
         'lulc_caption': lulc_caption,
         'lulc_img_src': img_src,
         'lulc_legend_html': lulc_legend_html,
+        'aligned_inputs_caption': aligned_inputs_caption,
         'aggregate_map_source_list': agg_map_source_list,
         'model_spec_outputs': model_spec.outputs
     }

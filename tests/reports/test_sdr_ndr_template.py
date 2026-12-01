@@ -27,6 +27,7 @@ def _get_render_args(model_spec):
     raster_group_caption = 'This is another test!'
     lulc_legend_html = '<table class="test__lulc-legend-table"></table>'
     lulc_caption = ['lulc.tif: LULC map']
+    aligned_inputs_caption = 'These are aligned inputs!'
 
     return {
         'report_script': model_spec.reporter,
@@ -54,6 +55,7 @@ def _get_render_args(model_spec):
         'output_raster_stats_table': output_stats_table,
         'input_raster_stats_table': input_stats_table,
         'stats_table_note': stats_table_note,
+        'aligned_inputs_caption': aligned_inputs_caption,
         'model_spec_outputs': model_spec.outputs,
     }
 
