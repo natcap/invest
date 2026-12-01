@@ -1055,9 +1055,10 @@ def get_raster_pixel_size_in_target_proj_units(
             absolute value of the pixel width and height will be the same and
             equal to the mean of the original pixel width and height in the
             target projection units.
-        center_lat (float): latitude centroid where ``raster_path``'s pixel
-            size should be computed in units of target_projection_wkt. Only
-            used if ``raster_path`` is not projected.
+        center_lat (float): latitude where ``raster_path``'s pixel size should
+            be computed in units of target_projection_wkt. Only used if
+            ``raster_path`` is not projected. If left unspecified, will
+            default to the center of ``raster_path``.
 
     Raises:
         ValueError if target projection is not projected.
