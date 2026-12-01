@@ -122,7 +122,7 @@
   {% endif %}
   {% if lulc_img_src != None %}
     {{ accordion_section(
-      'Land Use/Land Cover Inputs',
+      'Land Use/Land Cover (aligned & resampled)',
       content_grid([
         (caption(raster_group_caption, pre_caption=True), 100),
         (raster_plot_img(lulc_img_src, 'LULC Inputs'), img_width),
@@ -133,7 +133,7 @@
   {% endif %}
 
   {{ accordion_section(
-    'Other Inputs',
+    'Other Inputs (aligned & resampled)',
     content_grid(input_items)
   )}}
 

@@ -119,23 +119,27 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
     """
     ndvi_colorramp = 'viridis_r'
 
+    # When plotting inputs, plot intermediate (aligned) version,
+    # but use description from input spec for the caption.
     input_raster_config_list = []
     lulc_raster_list = []
     lulc_caption = []
     if args_dict['lulc_base']:
-        lulc_raster_list.append(args_dict['lulc_base'])
+        lulc_raster_list.append(file_registry['lulc_base_aligned'])
         lulc_caption.append(
-            f"{os.path.basename(args_dict['lulc_base'])}:{model_spec.get_input('lulc_base').about}")
+            f"{os.path.basename(file_registry['lulc_base_aligned'])}:"
+            f"{model_spec.get_input('lulc_base').about}")
 
     if args_dict['lulc_alt']:
-        lulc_raster_list.append(args_dict['lulc_alt'])
+        lulc_raster_list.append(file_registry['lulc_alt_aligned'])
         lulc_caption.append(
-            f"{os.path.basename(args_dict['lulc_alt'])}:{model_spec.get_input('lulc_alt').about}")
+            f"{os.path.basename(file_registry['lulc_alt_aligned'])}:"
+            f"{model_spec.get_input('lulc_alt').about}")
 
     if args_dict["model_option"] == 'ndvi':
         input_raster_config_list.insert(0,
             RasterPlotConfig(
-                raster_path=args_dict['ndvi_base'],
+                raster_path=file_registry['ndvi_base_aligned'],
                 datatype=RasterDatatype.continuous,
                 spec=model_spec.get_input('ndvi_base'),
                 colormap=ndvi_colorramp
@@ -143,7 +147,7 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         )
         input_raster_config_list.insert(1,
             RasterPlotConfig(
-                raster_path=args_dict['ndvi_alt'],
+                raster_path=file_registry['ndvi_alt_aligned'],
                 datatype=RasterDatatype.continuous,
                 spec=model_spec.get_input('ndvi_alt'),
                 colormap=ndvi_colorramp
@@ -167,7 +171,7 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         ]
     input_raster_config_list.append(
         RasterPlotConfig(
-            raster_path=args_dict['population_raster'],
+            raster_path=file_registry['population_aligned'],
             datatype=RasterDatatype.continuous,
             spec=model_spec.get_input('population_raster')
         )
