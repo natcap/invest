@@ -168,25 +168,25 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
         " listed were included in the user-provided input vector.")
 
     lulc_img_src, lulc_legend_html = raster_utils.plot_categorical_raster_with_table(
-        [args_dict['lulc_path']])
-    lulc_caption = (f"{os.path.basename(args_dict['lulc_path'])}:"
+        [file_registry['clipped_lulc']])
+    lulc_caption = (f"{os.path.basename(file_registry['clipped_lulc'])}:"
                     f"{model_spec.get_input('lulc_path').about}")
 
     input_raster_config_list = [
         RasterPlotConfig(
-            raster_path=args_dict['precipitation_path'],
+            raster_path=file_registry['precip'],
             datatype=RasterDatatype.continuous,
             spec=model_spec.get_input('precipitation_path')),
         RasterPlotConfig(
-            raster_path=args_dict['eto_path'],
+            raster_path=file_registry['eto'],
             datatype=RasterDatatype.continuous,
             spec=model_spec.get_input('eto_path')),
         RasterPlotConfig(
-            raster_path=args_dict['pawc_path'],
+            raster_path=file_registry['pawc'],
             datatype=RasterDatatype.continuous,
             spec=model_spec.get_input('pawc_path')),
         RasterPlotConfig(
-            raster_path=args_dict['depth_to_root_rest_layer_path'],
+            raster_path=file_registry['depth_to_root_rest_layer'],
             datatype=RasterDatatype.continuous,
             spec=model_spec.get_input('depth_to_root_rest_layer_path'))
     ]
@@ -230,6 +230,7 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
             input_raster_stats_table=input_raster_stats_table,
             inputs_img_src=inputs_img_src,
             inputs_caption=inputs_raster_caption,
+            aligned_inputs_caption=report_constants.ALIGNED_INPUTS_CAPTION,
             model_spec_outputs=model_spec.outputs,
         ))
 

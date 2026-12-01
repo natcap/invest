@@ -8,12 +8,15 @@
 -->
 
 {% macro caption(
-  text, source_list=None, definition_list=False, pre_caption=False
+  text, source_list=None, caption_header=None, definition_list=False, pre_caption=False
 ) -%}
   {% if text is string %}
     {% set text = [text] %}
   {% endif %}
   <div class="caption {{ 'pre-caption' if pre_caption else '' }}">
+    {% if caption_header %}
+      <p class="caption-header">{{ caption_header }}</p>
+    {% endif %}
     {% if definition_list %}
       <dl>
         {% for item in text %}
