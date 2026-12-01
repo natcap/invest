@@ -135,9 +135,11 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         ``None``
     """
 
+    # When plotting inputs, plot intermediate (aligned) version,
+    # but use description from input spec for the caption.
     input_raster_config_list = [
         RasterPlotConfig(
-            raster_path=args_dict['population_raster_path'],
+            raster_path=file_registry['aligned_population'],
             datatype=RasterDatatype.continuous,
             spec=model_spec.get_input('population_raster_path')
         )
@@ -185,7 +187,7 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         pop_group_list = list(
             filter(lambda x: re.match('^pop_', x),
                    validation.load_fields_from_vector(
-                       args_dict['admin_boundaries_vector_path'])))
+                       file_registry['reprojected_admin_boundaries'])))
 
         for group in pop_group_list:
             output_accessible_list.append(
@@ -294,8 +296,8 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         input_raster_config_list)
 
     lulc_img_src, lulc_legend_html = raster_utils.plot_categorical_raster_with_table(
-        [args_dict['lulc_raster_path']])
-    lulc_caption = f"{os.path.basename(args_dict['lulc_raster_path'])}:" \
+        [file_registry['aligned_lulc']])
+    lulc_caption = f"{os.path.basename(file_registry['aligned_lulc'])}:" \
         f"{model_spec.get_input('lulc_raster_path').about}"
 
     outputs_img_src = raster_utils.plot_and_base64_encode_rasters(
