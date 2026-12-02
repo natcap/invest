@@ -70,23 +70,12 @@
     {% set table_width = 40 %}
   {% endif %}
   {{ accordion_section(
-    'Land Use/Land Cover Inputs',
+    'Aligned and Reprojected Land Use/Land Cover Inputs',
     content_grid([
       (caption(raster_group_caption, pre_caption=True), 100),
       (raster_plot_img(lulc_img_src, 'LULC Inputs'), img_width),
       (wide_table(lulc_legend_html | safe), table_width),
       (caption(lulc_caption, definition_list=True), 100)
-    ])
-  )}}
-
-  {{ accordion_section(
-    'Input Raster Stats',
-    content_grid([
-      (stats_table_note, 100),
-      (wide_table(
-        input_raster_stats_table | safe,
-        font_size_px=16
-      ), 100)
     ])
   )}}
 
