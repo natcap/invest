@@ -1089,9 +1089,10 @@ def get_raster_pixel_size_in_target_proj_units(
             return raster_info['pixel_size']
     # Otherwise ask GDAL what the raster would look like warped to target CRS.
     src_ds = gdal.OpenEx(raster_path, gdal.OF_RASTER)
-    if raster_srs.IsProjected():
+    if raster_srs.IsProjected() or not (
+            raster_srs.IsProjected() or target_srs.IsProjected()):
         transformer = gdal.Transformer(
-            src_ds, None, [f'DST_SRS={target_srs}'])
+            src_ds, None, [f'DST_SRS={target_projection_wkt}'])
         target_warp = gdal.SuggestedWarpOutput(src_ds, transformer)
         pixel_width = target_warp.geotransform[1]
         pixel_height = target_warp.geotransform[5]
@@ -1105,9 +1106,14 @@ def get_raster_pixel_size_in_target_proj_units(
         pixel_width = _wgs84_longitudinal_degrees_to_meters(pixel_size_deg[0],
                                                             center_lat)
         pixel_height = _wgs84_latitudinal_degrees_to_meters(pixel_size_deg[1])
-
+        # need to convert to another unit if target projection not in meters
+        conversion_factor_to_meters = target_srs.GetLinearUnits()
+        pixel_height /= conversion_factor_to_meters
+        pixel_width /= conversion_factor_to_meters
     else:
-        raise ValueError("Raster must be projected or have units of degrees.")
+        raise ValueError(
+            "The raster must either (a) use a projected CRS, or (b) use a GCS "
+            "with units in degrees (e.g., not radians).")
 
     if square_pixels:
         tgt_pixel_size = float(numpy.mean([abs(pixel_width), abs(pixel_height)]))
