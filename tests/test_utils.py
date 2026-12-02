@@ -1147,3 +1147,50 @@ class BaseModelIdTests(unittest.TestCase):
         from natcap.invest.utils import base_model_id
         self.assertEqual(base_model_id('sample_core_model'),
                          'sample_core_model')
+
+
+class ConvertRasterPixelSizeTests(unittest.TestCase):
+    """Tests for natcap.invest.utils.get_raster_pixel_size_in_target_proj_units."""
+
+    def setUp(self):
+        """Make temporary directory for workspace."""
+        self.workspace_dir = tempfile.mkdtemp()
+
+    def tearDown(self):
+        """Delete workspace."""
+        shutil.rmtree(self.workspace_dir)
+
+    def test_get_pixel_size_in_target_proj_units_if_raster_unprojected(self):
+        """Test pixel conversion when raster is not projected"""
+        from natcap.invest import utils
+        raster_path = os.path.join(self.workspace_dir, "wgs84.tif")
+        srs = osr.SpatialReference()
+        srs.ImportFromEPSG(4326)
+        pixelsize_deg = (8.3333333e-05, -8.333333e-05)
+        origin = (38.54, -0.18)
+        base_array = numpy.ones((5, 5))
+        pygeoprocessing.numpy_array_to_raster(base_array, 0, pixelsize_deg,
+                                              origin, srs.ExportToWkt(), raster_path)
+        target_srs = osr.SpatialReference()
+        target_srs.ImportFromEPSG(32737)
+        pixelsize_m = utils.get_raster_pixel_size_in_target_proj_units(
+            raster_path, target_srs.ExportToWkt(), center_lat=None)
+        numpy.testing.assert_allclose(pixelsize_m, (9.27658, -9.24552), atol=1e-5)
+
+    def test_get_degree_pixel_size_in_unprojected_target_projection(self):
+        """Test pixel conversion when neither raster nor target are projected"""
+        from natcap.invest import utils
+        raster_path = os.path.join(self.workspace_dir, "wgs84.tif")
+        srs = osr.SpatialReference()
+        srs.ImportFromEPSG(4326)
+        pixelsize_deg = (1e-04, -1e-04)
+        origin = (38.54, -0.18)
+        base_array = numpy.ones((50, 50))
+        pygeoprocessing.numpy_array_to_raster(
+            base_array, 0, pixelsize_deg, origin, srs.ExportToWkt(),
+            raster_path)
+        target_srs = osr.SpatialReference()
+        target_srs.ImportFromEPSG(4269)  # NAD83; also in degrees
+        output_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
+            raster_path, target_srs.ExportToWkt(), center_lat=70)
+        numpy.testing.assert_allclose(output_pixelsize, pixelsize_deg)
