@@ -1055,10 +1055,11 @@ def get_raster_pixel_size_in_target_proj_units(
             absolute value of the pixel width and height will be the same and
             equal to the mean of the original pixel width and height in the
             target projection units.
-        center_lat (float): latitude where ``raster_path``'s pixel size should
+        center_lat (float): Latitude where ``raster_path``'s pixel size should
             be computed in units of target_projection_wkt. Only used if
-            ``raster_path`` is not projected. If left unspecified, will
-            default to the center of ``raster_path``.
+            ``raster_path`` is not projected and has projection units in
+            degrees. If left unspecified, the center of the input raster will
+            be used.
 
     Raises:
         ValueError if target projection is not projected.
@@ -1096,8 +1097,8 @@ def get_raster_pixel_size_in_target_proj_units(
         pixel_height = target_warp.geotransform[5]
         src_ds = None
     elif raster_srs.GetAngularUnitsName() == "degree":
+        pixel_size_deg = raster_info['pixel_size']  # x, y
         if not center_lat:
-            pixel_size_deg = raster_info['pixel_size']  # x, y
             gt = raster_info['geotransform']
             cols, rows = raster_info['raster_size']
             _, center_lat = gdal.ApplyGeoTransform(gt, cols / 2.0, rows / 2.0)
