@@ -63,9 +63,16 @@
 
 
 
-..
-  Unreleased Changes
-  ------------------
+Unreleased Changes
+------------------
+
+General
+=======
+* Reports now plot the aligned, clipped, and reprojected versions of model
+  inputs, rather than the inputs themselves. This ensures consistency in
+  plot scales and extents and also addresses challenges with building overviews
+  for input datasets, when InVEST may not have write access to the dataset or its
+  directory. (`#2810 <https://github.com/natcap/invest/issues/2810>`_)
 
 3.21.0 (2026-11-18)
 -------------------
