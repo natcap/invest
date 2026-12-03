@@ -90,6 +90,7 @@
   )}}
 
   <h2 class="section-header">Inputs</h2>
+  <div class="section-note">{{ aligned_inputs_caption }}</div>
 
   {% if args_dict != None %}
     {{ accordion_section(
@@ -99,21 +100,23 @@
   {% endif %}
 
   {{ accordion_section(
-    'Land Use/Land Cover (aligned & resampled)',
+    'Land Use/Land Cover Input',
     content_grid([
       (caption(raster_group_caption, pre_caption=True), 100),
       (raster_plot_img(lulc_img_src, 'LULC Input'), 60),
       (wide_table(lulc_legend_html | safe), 40),
-      (caption(lulc_caption, definition_list=True), 100),
+      (caption(lulc_caption, caption_header=aligned_inputs_caption,
+               definition_list=True), 100),
     ])
   )}}
 
   {{ accordion_section(
-    'Population (aligned & resampled)',
+    'Population Input',
     content_grid([
       (caption(raster_group_caption, pre_caption=True), 100),
       (raster_plot_img(inputs_img_src, 'Raster Inputs'), 100),
-      (caption(inputs_caption, definition_list=True), 100)
+      (caption(inputs_caption, caption_header=aligned_inputs_caption,
+               definition_list=True), 100)
     ])
   )}}
 

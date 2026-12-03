@@ -21,6 +21,7 @@ def _get_render_args(model_spec):
     output_stats_table = '<table class="test__output-stats-table"></table>'
     stats_table_note = 'This is a test!'
     inputs_caption = ['input.tif:Input map.']
+    aligned_inputs_caption = 'These are aligned inputs!'
     outputs_caption = ['results.tif:Results map.']
     raster_group_caption = 'This is another test!'
     uhi_table = '<table class="test__uhi-table"></table>'
@@ -51,6 +52,7 @@ def _get_render_args(model_spec):
         'bldg_map_json': mock_json,
         'bldg_map_caption': vector_caption,
         'bldg_map_source_list': ['bldg.shp'],
+        'aligned_inputs_caption': aligned_inputs_caption,
         'lulc_raster_heading': 'Land Use/Land Cover Input',
         'lulc_img_src': img_src,
         'lulc_legend_html': lulc_legend_html,

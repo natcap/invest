@@ -283,8 +283,7 @@ def report(file_registry: dict[str, str], args_dict: dict,
 
     # Input rasters: LULC, reference evapotranspiration
     # Plot intermediate outputs (aligned/reprojected) instead of raw inputs.
-    lulc_raster_heading = gettext(
-        'Land Use/Land Cover (aligned & reprojected)')
+    lulc_raster_heading = gettext('Land Use/Land Cover Input')
     (lulc_img_src,
      lulc_legend_html) = raster_utils.plot_categorical_raster_with_table(
         [file_registry['lulc']])
@@ -294,7 +293,7 @@ def report(file_registry: dict[str, str], args_dict: dict,
     lulc_caption = f'{lulc_filename}:{lulc_desc}'
 
     et0_raster_heading = gettext(
-        'Reference Evapotranspiration (aligned & reprojected)')
+        'Reference Evapotranspiration Input')
     et0_raster_plot_configs = [
         RasterPlotConfig(file_registry['ref_eto'],
                          RasterDatatype.continuous,
@@ -418,6 +417,7 @@ def report(file_registry: dict[str, str], args_dict: dict,
             bldg_map_json=bldg_map_json,
             bldg_map_caption=bldg_map_caption,
             bldg_map_source_list=bldg_map_source_list,
+            aligned_inputs_caption=report_constants.ALIGNED_INPUTS_CAPTION,
             lulc_raster_heading=lulc_raster_heading,
             lulc_img_src=lulc_img_src,
             lulc_legend_html=lulc_legend_html,

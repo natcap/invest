@@ -20,6 +20,7 @@ def _get_render_args(model_spec):
     output_stats_table = '<table class="test__output-stats-table"></table>'
     stats_table_note = 'This is a test!'
     inputs_caption = ['input.tif:Input map.']
+    aligned_inputs_caption = 'These are aligned inputs!'
     lulc_pre_caption = 'This is a test of the LULC broadcasting system!'
     outputs_caption = ['results.tif:Results map.']
     vegalite_json = '{}'
@@ -38,6 +39,7 @@ def _get_render_args(model_spec):
         'args_dict': args_dict,
         'inputs_img_src': img_src,
         'inputs_caption': inputs_caption,
+        'aligned_inputs_caption': aligned_inputs_caption,
         'lulc_img_src': img_src,
         'lulc_legend_html': lulc_legend_html,
         'lulc_caption': inputs_caption,
