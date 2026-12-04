@@ -100,7 +100,7 @@ class UrbanCoolingTemplateTests(unittest.TestCase):
         soup = BeautifulSoup(html, BSOUP_HTML_PARSER)
 
         sections = soup.find_all(class_='accordion-section')
-        # 10 default sections plus 2 for building stats.
+        # 9 default sections plus 2 for building stats.
         self.assertEqual(len(sections), 11)
 
         self.assertEqual(
