@@ -119,23 +119,27 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
     """
     ndvi_colorramp = 'viridis_r'
 
+    # When plotting inputs, plot intermediate (aligned) version,
+    # but use description from input spec for the caption.
     input_raster_config_list = []
     lulc_raster_list = []
     lulc_caption = []
     if args_dict['lulc_base']:
-        lulc_raster_list.append(args_dict['lulc_base'])
+        lulc_raster_list.append(file_registry['lulc_base_aligned'])
         lulc_caption.append(
-            f"{os.path.basename(args_dict['lulc_base'])}:{model_spec.get_input('lulc_base').about}")
+            f"{os.path.basename(file_registry['lulc_base_aligned'])}:"
+            f"{model_spec.get_input('lulc_base').about}")
 
     if args_dict['lulc_alt']:
-        lulc_raster_list.append(args_dict['lulc_alt'])
+        lulc_raster_list.append(file_registry['lulc_alt_aligned'])
         lulc_caption.append(
-            f"{os.path.basename(args_dict['lulc_alt'])}:{model_spec.get_input('lulc_alt').about}")
+            f"{os.path.basename(file_registry['lulc_alt_aligned'])}:"
+            f"{model_spec.get_input('lulc_alt').about}")
 
     if args_dict["model_option"] == 'ndvi':
         input_raster_config_list.insert(0,
             RasterPlotConfig(
-                raster_path=args_dict['ndvi_base'],
+                raster_path=file_registry['ndvi_base_aligned'],
                 datatype=RasterDatatype.continuous,
                 spec=model_spec.get_input('ndvi_base'),
                 colormap=ndvi_colorramp
@@ -143,7 +147,7 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         )
         input_raster_config_list.insert(1,
             RasterPlotConfig(
-                raster_path=args_dict['ndvi_alt'],
+                raster_path=file_registry['ndvi_alt_aligned'],
                 datatype=RasterDatatype.continuous,
                 spec=model_spec.get_input('ndvi_alt'),
                 colormap=ndvi_colorramp
@@ -167,7 +171,7 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         ]
     input_raster_config_list.append(
         RasterPlotConfig(
-            raster_path=args_dict['population_raster'],
+            raster_path=file_registry['population_aligned'],
             datatype=RasterDatatype.continuous,
             spec=model_spec.get_input('population_raster')
         )
@@ -266,8 +270,6 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         input_raster_config_list)
     input_raster_caption = raster_utils.caption_raster_list(
         input_raster_config_list)
-    input_raster_stats_table = raster_utils.raster_inputs_summary(
-        args_dict, model_spec).to_html(na_rep='')
 
     output_raster_stats_table = raster_utils.raster_workspace_summary(
         file_registry).to_html(na_rep='')
@@ -328,6 +330,7 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
             agg_results_table=agg_results_table,
             inputs_img_src=inputs_img_src,
             inputs_caption=input_raster_caption,
+            aligned_inputs_caption=report_constants.ALIGNED_INPUTS_CAPTION,
             outputs_img_src=outputs_img_src,
             outputs_caption=output_raster_caption,
             intermediate_baseline_img_src=intermediate_baseline_img_src,
@@ -341,7 +344,6 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
             lulc_caption=lulc_caption,
             raster_group_caption=report_constants.RASTER_GROUP_CAPTION,
             output_raster_stats_table=output_raster_stats_table,
-            input_raster_stats_table=input_raster_stats_table,
             stats_table_note=report_constants.STATS_TABLE_NOTE,
             cases_map_json=cases_map_json,
             cost_map_json=cost_map_json,

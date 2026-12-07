@@ -18,9 +18,9 @@ def _get_render_args(model_spec):
     args_dict = {'suffix': 'test', 'lulc_base': ''}
     img_src = 'bAse64eNcoDEdIMagE'
     output_stats_table = '<table class="test__output-stats-table"></table>'
-    input_stats_table = '<table class="test__input-stats-table"></table>'
     stats_table_note = 'This is a test!'
     inputs_caption = ['input.tif:Input map.']
+    aligned_inputs_caption = 'These are aligned inputs!'
     lulc_pre_caption = 'This is a test of the LULC broadcasting system!'
     outputs_caption = ['results.tif:Results map.']
     vegalite_json = '{}'
@@ -39,6 +39,7 @@ def _get_render_args(model_spec):
         'args_dict': args_dict,
         'inputs_img_src': img_src,
         'inputs_caption': inputs_caption,
+        'aligned_inputs_caption': aligned_inputs_caption,
         'lulc_img_src': img_src,
         'lulc_legend_html': lulc_legend_html,
         'lulc_caption': inputs_caption,
@@ -55,7 +56,6 @@ def _get_render_args(model_spec):
         'raster_group_caption': test_caption,
         'lulc_pre_caption': lulc_pre_caption,
         'output_raster_stats_table': output_stats_table,
-        'input_raster_stats_table': input_stats_table,
         'stats_table_note': stats_table_note,
         'admin_map_json': vegalite_json,
         'vector_plot_captions': test_caption,
@@ -75,7 +75,7 @@ class UrbanNatureAccessTemplateTests(unittest.TestCase):
         html = TEMPLATE.render(render_args)
         soup = BeautifulSoup(html, BSOUP_HTML_PARSER)
         sections = soup.find_all(class_='accordion-section')
-        self.assertEqual(len(sections), 9)
+        self.assertEqual(len(sections), 8)
         self.assertEqual(
             soup.h1.string, f'InVEST Results: {MODEL_SPEC.model_title}')
 
@@ -89,7 +89,7 @@ class UrbanNatureAccessTemplateTests(unittest.TestCase):
         html = TEMPLATE.render(render_args)
         soup = BeautifulSoup(html, BSOUP_HTML_PARSER)
         sections = soup.find_all(class_='accordion-section')
-        self.assertEqual(len(sections), 12)
+        self.assertEqual(len(sections), 11)
 
     def test_render_uniform_search_radius(self):
         """Test report rendering with LULC option with baseline NDVI input"""
@@ -98,4 +98,4 @@ class UrbanNatureAccessTemplateTests(unittest.TestCase):
         html = TEMPLATE.render(render_args)
         soup = BeautifulSoup(html, BSOUP_HTML_PARSER)
         sections = soup.find_all(class_='accordion-section')
-        self.assertEqual(len(sections), 9)
+        self.assertEqual(len(sections), 8)

@@ -81,6 +81,8 @@
   )}}
 
   <h2 class="section-header">Inputs</h2>
+  <div class="section-note">{{ aligned_inputs_caption }}</div>
+
   {{ accordion_section(
     'Arguments',
     args_table(args_dict),
@@ -92,7 +94,8 @@
       (caption(raster_group_caption, pre_caption=True), 100),
       (raster_plot_img(lulc_img_src, 'LULC Input'), 60),
       (wide_table(lulc_legend_html | safe), 40),
-      (caption(lulc_caption, definition_list=True), 100),
+      (caption(lulc_caption, caption_header=aligned_inputs_caption,
+               definition_list=True), 100)
     ])
   )}}
 
@@ -101,20 +104,10 @@
     content_grid([
       (caption(raster_group_caption, pre_caption=True), 100),
       (raster_plot_img(inputs_img_src, 'Raster Inputs'), 100),
-      (caption(inputs_caption, definition_list=True), 100)
+      (caption(inputs_caption, caption_header=aligned_inputs_caption,
+               definition_list=True), 100)
     ])
   ) }}
-
-  {{ accordion_section(
-    'Input Raster Stats',
-    content_grid([
-      (stats_table_note, 100),
-      (wide_table(
-        input_raster_stats_table | safe,
-        font_size_px=16
-      ), 100)
-    ])
-  )}}
 
   <h2 class="section-header">Metadata</h2>
   {{
