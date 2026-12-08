@@ -63,6 +63,8 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
     Returns:
         ``None``
     """
+    # When plotting inputs, plot intermediate (aligned) version,
+    # but use description from input spec for the caption.
     lulc_raster_list = [file_registry['aligned_lulc_bas']]
     lulc_caption = [(
         f"{os.path.basename(file_registry['aligned_lulc_bas'])}:"
@@ -167,6 +169,7 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
             raster_group_caption=report_constants.RASTER_GROUP_CAPTION,
             output_raster_stats_table=output_raster_stats_table,
             stats_table_note=report_constants.STATS_TABLE_NOTE,
+            aligned_inputs_caption=report_constants.ALIGNED_INPUTS_CAPTION,
             model_spec_outputs=model_spec.outputs,
         ))
 
