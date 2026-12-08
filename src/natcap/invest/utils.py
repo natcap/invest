@@ -1082,7 +1082,6 @@ def get_raster_pixel_size_in_target_proj_units(
     pixel_width, pixel_height = raster_info['pixel_size']
     if not raster_srs.IsSame(target_srs):
         src_ds = gdal.OpenEx(raster_path, gdal.OF_RASTER)
-        # xmin, ymin, xmax, ymax = raster_info['bounding_box']
         n_cols, n_rows = raster_info['raster_size']
         if center_point is None:
             center_row, center_col = int(n_cols/2), int(n_rows/2)
@@ -1090,41 +1089,19 @@ def get_raster_pixel_size_in_target_proj_units(
             center_col, center_row = gdal.ApplyGeoTransform(
                 gdal.InvGeoTransform(raster_info['geotransform']),
                 *center_point)
-            # center_point = ((xmin + xmax) / 2, (ymin + ymax) / 2)
-            # source_bbox = pygeoprocessing.transform_bounding_box(
-            #     bounding_box,
-            #     target_projection_wkt,
-            #     raster_info['projection_wkt'])
-        # center_x, center_y = center_point
-        # if not (xmin <= center_x <= xmax and ymin <= center_y <= ymax):
-        #     raise ValueError(
-        #         f'Center point {center_point} is outside the source '
-        #         f'raster bounding box {raster_info["bounding_box"]}.')
             if not (0 <= center_col <= n_cols and 0 <= center_row <= n_rows):
                 raise ValueError(
                     f'Center point {center_point} is outside the source '
                     f'raster bounding box.')
 
-
-        # xmin, ymin, xmax, ymax = source_bbox
-        # center_x = (xmin + xmax) / 2
-        # center_y = (ymin + ymax) / 2
-
-
         # Make 10x10 pixel virtual raster subset around the center point with
         # same projection and resolution as source raster
-        # half_width = abs(pixel_width) * 5
-        # half_height = abs(pixel_height) * 5
         window_size = min(10, n_rows, n_cols)
         col_offset = max(0, min(int(center_col - window_size / 2), n_cols - window_size))
         row_offset = max(0, min(int(center_row - window_size / 2), n_rows - window_size))
         source_window_ds = gdal.Translate(
             '', src_ds, format='VRT',
             srcWin=[col_offset, row_offset, window_size, window_size])
-        # source_window_ds = gdal.Translate(
-        #     '', src_ds, format='VRT',
-        #     srcWin=[int(numpy.floor(center_col - 5)),
-        #             int(numpy.floor(center_row - 5)), 10, 10])
 
         with gdal.config_option('CHECK_WITH_INVERT_PROJ', 'YES'):
             transformer = gdal.Transformer(

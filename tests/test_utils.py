@@ -1169,13 +1169,14 @@ class ConvertRasterPixelSizeTests(unittest.TestCase):
         pixelsize_deg = (8.3333333e-05, -8.333333e-05)
         origin = (38.54, -0.18)
         base_array = numpy.ones((5, 5))
-        pygeoprocessing.numpy_array_to_raster(base_array, 0, pixelsize_deg,
-                                              origin, srs.ExportToWkt(), raster_path)
+        pygeoprocessing.numpy_array_to_raster(
+            base_array, 0, pixelsize_deg, origin,
+            srs.ExportToWkt(), raster_path)
         target_srs = osr.SpatialReference()
         target_srs.ImportFromEPSG(32737)
         pixelsize_m = utils.get_raster_pixel_size_in_target_proj_units(
-            raster_path, target_srs.ExportToWkt(), center_lat=None)
-        numpy.testing.assert_allclose(pixelsize_m, (9.27658, -9.24552), atol=1e-5)
+            raster_path, target_srs.ExportToWkt())
+        numpy.testing.assert_allclose(pixelsize_m, (9.242204, -9.242204))
 
     def test_get_degree_pixel_size_in_unprojected_target_projection(self):
         """Test pixel conversion when neither raster nor target are projected"""
@@ -1184,13 +1185,21 @@ class ConvertRasterPixelSizeTests(unittest.TestCase):
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(4326)
         pixelsize_deg = (1e-04, -1e-04)
-        origin = (38.54, -0.18)
+        origin = (-90, 50)
         base_array = numpy.ones((50, 50))
         pygeoprocessing.numpy_array_to_raster(
             base_array, 0, pixelsize_deg, origin, srs.ExportToWkt(),
             raster_path)
         target_srs = osr.SpatialReference()
-        target_srs.ImportFromEPSG(4269)  # NAD83; also in degrees
+        target_srs.ImportFromEPSG(4269)
+
+        # assert error if center point is outside raster bounding box
+        with self.assertRaises(ValueError) as cm:
+            output_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
+                raster_path, target_srs.ExportToWkt(), center_point=(0, 0))
+        self.assertIn("Center point (0, 0) is outside the source raster",
+                      str(cm.exception))
+
         output_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
-            raster_path, target_srs.ExportToWkt(), center_lat=70)
-        numpy.testing.assert_allclose(output_pixelsize, pixelsize_deg)
+                raster_path, target_srs.ExportToWkt(), (-89.9999, 49.9999))
+        numpy.testing.assert_allclose(output_pixelsize, pixelsize_deg, atol=1e-8)
