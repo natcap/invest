@@ -254,8 +254,6 @@ Visitation: Recreation and Tourism
   are identical to results produced by version 3.19.0 and beyond.
   We recommend updating to the latest version of InVEST.
 
-
-
 3.20.2 (2026-09-02)
 -------------------
 
