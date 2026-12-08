@@ -49,3 +49,7 @@ Please see [CONTRIBUTING.md](./CONTRIBUTING.md).
 A file called `LICENSE.txt` should have accompanied this distribution.  If it
 is missing, the license may be found on our project page,
 https://github.com/natcap/invest
+
+<!-- Issue #529 fix: RTD scripting section can drop "Windows" in title. -->
+
+Updated documentation and details regarding issue #529.
