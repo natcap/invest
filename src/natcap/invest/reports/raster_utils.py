@@ -6,6 +6,7 @@ import os
 import re
 import textwrap
 import time
+import warnings
 from io import BytesIO
 from enum import Enum
 
@@ -777,7 +778,7 @@ def plot_categorical_raster_with_table(raster_path_list: list[str]):
     rat_list = []
     for raster_path in raster_path_list:
         rat_list.append(_get_raster_attribute_table(raster_path))
-    if None not in rat_list:    
+    if None not in rat_list:
         rat_df_list = []
         rat_value_names = set()
         for rat in rat_list:
@@ -843,7 +844,7 @@ def plot_categorical_raster_with_table(raster_path_list: list[str]):
         classes += ' colvis'
     lulc_rat_html = styler.hide(axis='index').to_html(
         table_attributes=f'class="{classes}"')
-    
+
     resample_alg = RESAMPLE_ALGS['nominal']
     raster_info = pygeoprocessing.get_raster_info(raster_path_list[0])
     bbox = raster_info['bounding_box']
@@ -966,6 +967,11 @@ def raster_workspace_summary(file_registry):
 
 def raster_inputs_summary(args_dict, model_spec):
     """Create a table of stats for all rasters in an args_dict."""
+    warnings.warn(
+        'natcap.invest.reports.raster_utils.raster_inputs_summary() is '
+        'deprecated and will be removed in a future version.',
+        DeprecationWarning)
+
     raster_summary = {}
 
     paths_to_check = [v for v in args_dict.values()

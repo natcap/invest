@@ -71,8 +71,14 @@ General
 * Reports now plot the aligned, clipped, and reprojected versions of model
   inputs, rather than the inputs themselves. This ensures consistency in
   plot scales and extents and also addresses challenges with building overviews
-  for input datasets, when InVEST may not have write access to the dataset or its
-  directory. (`#2810 <https://github.com/natcap/invest/issues/2810>`_)
+  for input datasets, when InVEST may not have write access to the dataset or
+  its directory. (`#2810 <https://github.com/natcap/invest/issues/2810>`_)
+* Reports no longer include the "Input Raster Stats" table, in order to better
+  support remote datasets. Stats for aligned/clipped/reprojected versions of
+  inputs can still be found in the "Output Raster Stats" table.
+  (`#2849 <https://github.com/natcap/invest/issues/2849>`_)
+* Deprecated ``natcap.invest.reports.raster_utils.raster_inputs_summary()``.
+  (`#2849 <https://github.com/natcap/invest/issues/2849>`_)
 
 3.21.0 (2026-11-18)
 -------------------
