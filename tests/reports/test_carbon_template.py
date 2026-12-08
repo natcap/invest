@@ -18,7 +18,6 @@ def _get_render_args(model_spec):
     args_dict = {'calc_sequestration': True}
     img_src = 'bAse64eNcoDEdIMagE'
     output_stats_table = '<table class="test__output-stats-table"></table>'
-    input_stats_table = '<table class="test__input-stats-table"></table>'
     stats_table_note = 'This is a test!'
     inputs_caption = ['input.tif:Input map.']
     outputs_caption = ['results.tif:Results map.']
@@ -49,7 +48,6 @@ def _get_render_args(model_spec):
         'intermediate_raster_sections': intermediate_raster_sections,
         'raster_group_caption': raster_group_caption,
         'output_raster_stats_table': output_stats_table,
-        'input_raster_stats_table': input_stats_table,
         'stats_table_note': stats_table_note,
         'model_spec_outputs': model_spec.outputs,
     }
@@ -80,8 +78,8 @@ class CarbonTemplateTests(unittest.TestCase):
         soup = BeautifulSoup(html, BSOUP_HTML_PARSER)
 
         sections = soup.find_all(class_='accordion-section')
-        # 7 default sections plus 1 section for intermediate outputs.
-        self.assertEqual(len(sections), 8)
+        # 6 default sections plus 1 section for intermediate outputs.
+        self.assertEqual(len(sections), 7)
 
         self.assertEqual(
             soup.h1.string, f'InVEST Results: {MODEL_SPEC.model_title}')
@@ -97,8 +95,8 @@ class CarbonTemplateTests(unittest.TestCase):
         soup = BeautifulSoup(html, BSOUP_HTML_PARSER)
 
         sections = soup.find_all(class_='accordion-section')
-        # 7 default sections plus 4 sections for intermediate outputs.
-        self.assertEqual(len(sections), 11)
+        # 6 default sections plus 4 sections for intermediate outputs.
+        self.assertEqual(len(sections), 10)
 
         self.assertEqual(
             soup.h1.string, f'InVEST Results: {MODEL_SPEC.model_title}')
