@@ -1038,7 +1038,7 @@ def _wgs84_latitudinal_degrees_to_meters(degrees):
 
 def get_raster_pixel_size_in_target_proj_units(
         raster_path, target_projection_wkt, square_pixels=False,
-        center_lat=None):
+        center_point=None):
     """Get pixel size of a raster in units of `target_projection_wkt`.
 
     Use gdal to auto calculate the target pixel size if transforming
@@ -1055,14 +1055,16 @@ def get_raster_pixel_size_in_target_proj_units(
             absolute value of the pixel width and height will be the same and
             equal to the mean of the original pixel width and height in the
             target projection units.
-        center_lat (float): Latitude where ``raster_path``'s pixel size should
-            be computed in units of target_projection_wkt. Only used if
-            ``raster_path`` is not projected and has projection units in
-            degrees. If left unspecified, the center of the input raster will
-            be used.
+        center_point (tuple[float, float]): Optional (x, y) point in
+            ``raster_path``'s CRS at which to estimate the pixel size in
+            the target projection. It is particularly useful to
+            provide a ``center_point`` coordinate if ``raster_path`` covers
+            a large geographic extent. If None, the center coordinate of
+            ``raster_path`` will be used.
 
     Raises:
-        ValueError if target projection is not projected.
+        ValueError if ``center_point`` is not inside the bounding box
+            of ``raster_path``.
 
     Returns:
         tuple[float, float]: (pixel_width, pixel_height) in the target
@@ -1077,47 +1079,66 @@ def get_raster_pixel_size_in_target_proj_units(
     target_srs = osr.SpatialReference()
     target_srs.ImportFromWkt(target_projection_wkt)
 
-    # Same projected CRS units: preserve native pixel size.
-    if raster_srs.IsSame(target_srs):
-        if square_pixels:
-            native_pixel_size = numpy.mean([
-                abs(raster_info['pixel_size'][0]),
-                abs(raster_info['pixel_size'][1]),
-            ])
-            return (native_pixel_size, -native_pixel_size)
+    pixel_width, pixel_height = raster_info['pixel_size']
+    if not raster_srs.IsSame(target_srs):
+        src_ds = gdal.OpenEx(raster_path, gdal.OF_RASTER)
+        # xmin, ymin, xmax, ymax = raster_info['bounding_box']
+        n_cols, n_rows = raster_info['raster_size']
+        if center_point is None:
+            center_row, center_col = int(n_cols/2), int(n_rows/2)
         else:
-            return raster_info['pixel_size']
-    # Otherwise ask GDAL what the raster would look like warped to target CRS.
-    src_ds = gdal.OpenEx(raster_path, gdal.OF_RASTER)
-    if raster_srs.IsProjected() or not (
-            raster_srs.IsProjected() or target_srs.IsProjected()):
-        transformer = gdal.Transformer(
-            src_ds, None, [f'DST_SRS={target_projection_wkt}'])
-        target_warp = gdal.SuggestedWarpOutput(src_ds, transformer)
+            center_col, center_row = gdal.ApplyGeoTransform(
+                gdal.InvGeoTransform(raster_info['geotransform']),
+                *center_point)
+            # center_point = ((xmin + xmax) / 2, (ymin + ymax) / 2)
+            # source_bbox = pygeoprocessing.transform_bounding_box(
+            #     bounding_box,
+            #     target_projection_wkt,
+            #     raster_info['projection_wkt'])
+        # center_x, center_y = center_point
+        # if not (xmin <= center_x <= xmax and ymin <= center_y <= ymax):
+        #     raise ValueError(
+        #         f'Center point {center_point} is outside the source '
+        #         f'raster bounding box {raster_info["bounding_box"]}.')
+            if not (0 <= center_col <= n_cols and 0 <= center_row <= n_rows):
+                raise ValueError(
+                    f'Center point {center_point} is outside the source '
+                    f'raster bounding box.')
+
+
+        # xmin, ymin, xmax, ymax = source_bbox
+        # center_x = (xmin + xmax) / 2
+        # center_y = (ymin + ymax) / 2
+
+
+        # Make 10x10 pixel virtual raster subset around the center point with
+        # same projection and resolution as source raster
+        # half_width = abs(pixel_width) * 5
+        # half_height = abs(pixel_height) * 5
+        window_size = min(10, n_rows, n_cols)
+        col_offset = max(0, min(int(center_col - window_size / 2), n_cols - window_size))
+        row_offset = max(0, min(int(center_row - window_size / 2), n_rows - window_size))
+        source_window_ds = gdal.Translate(
+            '', src_ds, format='VRT',
+            srcWin=[col_offset, row_offset, window_size, window_size])
+        # source_window_ds = gdal.Translate(
+        #     '', src_ds, format='VRT',
+        #     srcWin=[int(numpy.floor(center_col - 5)),
+        #             int(numpy.floor(center_row - 5)), 10, 10])
+
+        with gdal.config_option('CHECK_WITH_INVERT_PROJ', 'YES'):
+            transformer = gdal.Transformer(
+                source_window_ds, None, [f'DST_SRS={target_projection_wkt}'])
+
+            target_warp = gdal.SuggestedWarpOutput(source_window_ds,
+                                                   transformer)
         pixel_width = target_warp.geotransform[1]
         pixel_height = target_warp.geotransform[5]
         src_ds = None
-    elif raster_srs.GetAngularUnitsName() == "degree":
-        pixel_size_deg = raster_info['pixel_size']  # x, y
-        if not center_lat:
-            gt = raster_info['geotransform']
-            cols, rows = raster_info['raster_size']
-            _, center_lat = gdal.ApplyGeoTransform(gt, cols / 2.0, rows / 2.0)
-        pixel_width = _wgs84_longitudinal_degrees_to_meters(pixel_size_deg[0],
-                                                            center_lat)
-        pixel_height = _wgs84_latitudinal_degrees_to_meters(pixel_size_deg[1])
-        # need to convert to another unit if target projection not in meters
-        conversion_factor_to_meters = target_srs.GetLinearUnits()
-        pixel_height /= conversion_factor_to_meters
-        pixel_width /= conversion_factor_to_meters
-    else:
-        raise ValueError(
-            "The raster must either (a) use a projected CRS, or (b) use a GCS "
-            "with units in degrees (e.g., not radians).")
-
     if square_pixels:
-        tgt_pixel_size = float(numpy.mean([abs(pixel_width), abs(pixel_height)]))
-        return (tgt_pixel_size, -tgt_pixel_size)
+        square_pixel_size = float(
+            numpy.mean([abs(pixel_width), abs(pixel_height)]))
+        return square_pixel_size, -square_pixel_size
     else:
         return pixel_width, pixel_height
 
