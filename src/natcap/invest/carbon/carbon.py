@@ -491,7 +491,7 @@ def execute(args):
     target_projection_wkt = utils.get_raster_or_vector_projection(
             target_projection_path)
     target_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
-            target_pixelsize_path, target_projection_wkt)
+            target_pixelsize_path, target_projection_wkt, args.get(['aoi_path']))
 
     align_dependent_tasks = []
     aoi_path = args.get('aoi_path')

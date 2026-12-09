@@ -793,7 +793,7 @@ def execute(args):
     target_projection_wkt = utils.get_raster_or_vector_projection(
         target_projection_path)
     pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
-        target_pixelsize_path, target_projection_wkt)
+        target_pixelsize_path, target_projection_wkt, args['aoi_path'])
 
     LOGGER.info('Checking that the AOI is not the output aggregate vector')
     LOGGER.debug(f"aoi_path: {args['aoi_path']}")

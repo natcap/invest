@@ -689,7 +689,7 @@ def execute(args):
     target_projection_wkt = utils.get_raster_or_vector_projection(
         target_projection_path)
     target_pixelsize_info = utils.get_raster_pixel_size_in_target_proj_units(
-        target_pixelsize_path, target_projection_wkt)
+        target_pixelsize_path, target_projection_wkt, args['watersheds_path'])
     min_pixel_size = numpy.min(numpy.abs(target_pixelsize_info))
     target_pixel_size = (min_pixel_size, -min_pixel_size)
 
