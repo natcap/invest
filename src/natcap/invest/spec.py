@@ -224,7 +224,10 @@ def _get_pixel_size_options(args, model_spec, default_id=None):
     """Return spatial inputs and pixel size as dropdown Options, default first
 
     Pixel size units match the units specified in the current
-    ``target_projection_id`` input's projection
+    ``target_projection_id`` input's projection. The center of the target
+    projection input will be the location at which the pixel size
+    transformation is calculated, as this input is more likely to be in
+    a projected CRS.
 
     Args:
         args (dict): model arguments
@@ -278,10 +281,11 @@ def _get_pixel_size_options(args, model_spec, default_id=None):
             try:
                 gdal_path = utils._GDALPath.from_uri(args[inp.id]).to_normalized_path()
                 pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
-                    gdal_path, current_projection_wkt)
+                    gdal_path, current_projection_wkt, args.get(projection_input_id))
                 formatted_pixelsize = f" ({pixelsize[0]:.{3}g}, "\
                     f"{abs(pixelsize[1]):.{3}g} {projection_units})"
-            except (RuntimeError, ValueError):  # raised if current_projection_wkt is unprojected
+            except (RuntimeError, ValueError):
+                # raised if current_projection_wkt is unprojected or not args.get(projection_input_id)
                 pass
 
         display_name += f"{formatted_pixelsize}"
