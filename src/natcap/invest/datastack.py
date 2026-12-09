@@ -179,6 +179,9 @@ def build_datastack_archive(args, model_id, datastack_path):
     LOGGER.info('Args preprocessing complete')
     LOGGER.debug(f'found files: \n{pprint.pformat(datastack.files_found)}')
     LOGGER.debug(f'new arguments: \n{pprint.pformat(datastack.args)}')
+    if not datastack.files_found:
+        raise ValueError(
+            'No datastack files were found; the archive will not be created')
     # write parameters to a new json file in the temp workspace
     param_file_uri = os.path.join(temp_workspace,
                                   'parameters' + PARAMETER_SET_EXTENSION)
