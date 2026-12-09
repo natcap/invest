@@ -1021,50 +1021,72 @@ def base_model_id(model_id: str) -> str:
     return model_id.split('@')[0]
 
 
-def _wgs84_longitudinal_degrees_to_meters(degrees, latitude):
-    a = 6378137  # wgs84 equatorial radius meters
-    meters_per_degree = (2*numpy.pi*a) / 360
-    r = numpy.cos(numpy.radians(latitude)) * a
-    meters = (r / a) * meters_per_degree * degrees
-    return meters
+def _get_center_of_dataset_in_another_projection(
+        dataset_path, target_projection_wkt):
+    """Get approx. center of dataset in projection ``target_projection_wkt``
 
+    Note that source dataset should have a local (not global) extent
+    because if the bounding box of source dataset crosses the antimeridian
+    the center calculation may be incorrect.
 
-def _wgs84_latitudinal_degrees_to_meters(degrees):
-    b = 6356752.3142
-    meters_per_degree = 2*numpy.pi*b / 360
-    meters = meters_per_degree * degrees
-    return meters
+    Args:
+        dataset_path (str): Path to spatial dataset from which to get the
+            center point.
+        target_projection_wkt (str): WKT string of projection into which the
+            center point of ``dataset_path`` should be transformed.
+
+    Returns:
+        tuple[float, float]: Center coordinate of source dataset transformed
+            into target projection.
+    """
+    gis_type = pygeoprocessing.get_gis_type(dataset_path)
+    # handle a file with gis_type = 3
+    if gis_type & pygeoprocessing.RASTER_TYPE:
+        dataset_info = pygeoprocessing.get_raster_info(dataset_path)
+    else:
+        dataset_info = pygeoprocessing.get_vector_info(dataset_path)
+
+    target_srs = osr.SpatialReference()
+    target_srs.ImportFromWkt(target_projection_wkt)
+
+    dataset_wkt = dataset_info['projection_wkt']
+    dataset_srs = osr.SpatialReference()
+    dataset_srs.ImportFromWkt(dataset_wkt)
+
+    bbox = dataset_info['bounding_box']
+    if not dataset_srs.IsSame(target_srs):
+        bbox = pygeoprocessing.transform_bounding_box(
+            bbox, dataset_wkt, target_projection_wkt)
+
+    xmin, ymin, xmax, ymax = bbox
+    return (xmin + xmax) / 2, (ymin + ymax) / 2
 
 
 def get_raster_pixel_size_in_target_proj_units(
-        raster_path, target_projection_wkt, square_pixels=False,
-        center_point=None):
+        raster_path, target_projection_wkt, dataset_for_center=None):
     """Get pixel size of a raster in units of `target_projection_wkt`.
 
     Use gdal to auto calculate the target pixel size if transforming
     the raster to a target projection. This is useful for getting the
     `target_pixel_size` for `pygeoprocessing.align_and_resize_raster_stack` in
-    the same units as a target projection or spatial file with that projection.
+    the same units as a target projection.
 
     Args:
         raster_path (str): Path to projected raster
         target_projection_wkt (str): A Well-Known Text projection with the
             units into which to translate the original pixel size of
             ``raster_path``.
-        square_pixels (bool): Whether to return square pixels. If True, the
-            absolute value of the pixel width and height will be the same and
-            equal to the mean of the original pixel width and height in the
-            target projection units.
-        center_point (tuple[float, float]): Optional (x, y) point in
-            ``raster_path``'s CRS at which to estimate the pixel size in
-            the target projection. It is particularly useful to
-            provide a ``center_point`` coordinate if ``raster_path`` covers
-            a large geographic extent. If None, the center coordinate of
-            ``raster_path`` will be used.
+        dataset_for_center (str): Optional path to a raster or vector dataset.
+             The center of this dataset will be used to construct the window at
+            which we estimate the pixel size in the target projection. It is
+            particularly useful to provide a ``dataset_for_center`` if
+            ``raster_path`` covers a large geographic extent. This dataset may
+            be in any CRS. If None, the center coordinate of ``raster_path``
+            will be used.
 
     Raises:
-        ValueError if ``center_point`` is not inside the bounding box
-            of ``raster_path``.
+        ValueError if the center of ``dataset_for_center`` is not inside the
+            spatial extent of ``raster_path``.
 
     Returns:
         tuple[float, float]: (pixel_width, pixel_height) in the target
@@ -1083,16 +1105,19 @@ def get_raster_pixel_size_in_target_proj_units(
     if not raster_srs.IsSame(target_srs):
         src_ds = gdal.OpenEx(raster_path, gdal.OF_RASTER)
         n_cols, n_rows = raster_info['raster_size']
-        if center_point is None:
-            center_row, center_col = int(n_cols/2), int(n_rows/2)
+        if not dataset_for_center:
+            center_col, center_row = n_cols/2, n_rows/2
         else:
+            center_point = _get_center_of_dataset_in_another_projection(
+                dataset_for_center, raster_wkt)
             center_col, center_row = gdal.ApplyGeoTransform(
                 gdal.InvGeoTransform(raster_info['geotransform']),
                 *center_point)
             if not (0 <= center_col <= n_cols and 0 <= center_row <= n_rows):
                 raise ValueError(
-                    f'Center point {center_point} is outside the source '
-                    f'raster bounding box.')
+                    f"The (reprojected) center point {center_point} of "
+                    f"{dataset_for_center} is outside the source raster "
+                    "bounding box.")
 
         # Make 10x10 pixel virtual raster subset around the center point with
         # same projection and resolution as source raster
@@ -1112,12 +1137,7 @@ def get_raster_pixel_size_in_target_proj_units(
         pixel_width = target_warp.geotransform[1]
         pixel_height = target_warp.geotransform[5]
         src_ds = None
-    if square_pixels:
-        square_pixel_size = float(
-            numpy.mean([abs(pixel_width), abs(pixel_height)]))
-        return square_pixel_size, -square_pixel_size
-    else:
-        return pixel_width, pixel_height
+    return pixel_width, pixel_height
 
 
 def get_raster_or_vector_projection(filepath):
