@@ -79,6 +79,11 @@ General
   (`#2849 <https://github.com/natcap/invest/issues/2849>`_)
 * Deprecated ``natcap.invest.reports.raster_utils.raster_inputs_summary()``.
   (`#2849 <https://github.com/natcap/invest/issues/2849>`_)
+* Datastack archives now exclude files that do not exist on the local
+  filesystem. This fixes a bug where remote files would be unintentionally
+  downloaded during the archiving process. And this changes the behavior
+  when a file does not exist: the archive will still be created with all
+  other files. (`#2884 <https://github.com/natcap/invest/issues/2884>`_)
 
 3.21.0 (2026-11-18)
 -------------------
