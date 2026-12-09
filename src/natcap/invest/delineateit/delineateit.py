@@ -287,7 +287,7 @@ def execute(args):
         target_pixelsize_value = (
             dem_info['pixel_size'] if target_srs.IsSame(dem_srs) else
             utils.get_raster_pixel_size_in_target_proj_units(
-                args['dem_path'], target_projection_wkt), aoi_path)
+                args['dem_path'], target_projection_wkt, aoi_path))
         mask_options = {'mask_vector_path': aoi_path} if aoi_path else None
         base_vector_path_list = [aoi_path] if aoi_path else None
         warp_dem_task = graph.add_task(
