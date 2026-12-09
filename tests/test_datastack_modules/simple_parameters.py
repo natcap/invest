@@ -4,8 +4,8 @@ MODEL_SPEC = spec.ModelSpec(
     inputs=[
         spec.IntegerInput(id='a'),
         spec.StringInput(id='b'),
-        spec.StringInput(id='c'),
-        spec.StringInput(id='d'),
+        spec.FileInput(id='c'),
+        spec.SingleBandRasterInput(id='d', units=None),
         spec.WorkspaceInput()],
     outputs=[],
     model_id='simple_model',
