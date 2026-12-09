@@ -1193,13 +1193,48 @@ class ConvertRasterPixelSizeTests(unittest.TestCase):
         target_srs = osr.SpatialReference()
         target_srs.ImportFromEPSG(4269)
 
+        output_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
+                raster_path, target_srs.ExportToWkt(), raster_path)
+        numpy.testing.assert_allclose(output_pixelsize, pixelsize_deg, atol=1e-8)
+
+    def test_get_pixel_size_in_target_projection_with_dataset_for_center(self):
+        """Test pixel conversion with different ``dataset_for_center`` inputs"""
+        from natcap.invest import utils
+        raster_path = os.path.join(self.workspace_dir, "epsg5070.tif")
+        srs = osr.SpatialReference()
+        srs.ImportFromEPSG(5070)
+        pixelsize = (9, -11)
+        origin = (216000, 2445000)
+        base_array = numpy.ones((500, 500))
+        pygeoprocessing.numpy_array_to_raster(
+            base_array, 0, pixelsize, origin, srs.ExportToWkt(),
+            raster_path)
+        target_srs = osr.SpatialReference()
+        target_srs.ImportFromEPSG(32615)
+
+        out_of_bounds_ds = os.path.join(self.workspace_dir, "outofbounds.tif")
+        pygeoprocessing.numpy_array_to_raster(
+            base_array, 0, pixelsize, (226000, 2545000), srs.ExportToWkt(),
+            out_of_bounds_ds)
+
         # assert error if center point is outside raster bounding box
         with self.assertRaises(ValueError) as cm:
             output_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
-                raster_path, target_srs.ExportToWkt(), center_point=(0, 0))
-        self.assertIn("Center point (0, 0) is outside the source raster",
+                raster_path, target_srs.ExportToWkt(), out_of_bounds_ds)
+        self.assertIn("is outside the source raster bounding box",
                       str(cm.exception))
 
         output_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
-                raster_path, target_srs.ExportToWkt(), (-89.9999, 49.9999))
-        numpy.testing.assert_allclose(output_pixelsize, pixelsize_deg, atol=1e-8)
+                raster_path, target_srs.ExportToWkt())
+        numpy.testing.assert_allclose(output_pixelsize, (10.04217, -10.04217))
+
+        in_bounds_center = os.path.join(self.workspace_dir, "valid_center.shp")
+        shapely_geometry_list = [Point(216001, 2439501)]  # just off origin
+        pygeoprocessing.shapely_geometry_to_vector(
+            shapely_geometry_list, in_bounds_center, srs.ExportToWkt(),
+            "ESRI Shapefile", ogr_geom_type=ogr.wkbPoint)
+
+        # should have different pixel size if non-center vs. center pixel used
+        output_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
+                raster_path, target_srs.ExportToWkt(), in_bounds_center)
+        numpy.testing.assert_allclose(output_pixelsize, (10.042086, -10.042086))
