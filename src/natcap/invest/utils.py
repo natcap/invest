@@ -1053,13 +1053,16 @@ def _get_center_of_dataset_in_another_projection(
     dataset_srs = osr.SpatialReference()
     dataset_srs.ImportFromWkt(dataset_wkt)
 
-    bbox = dataset_info['bounding_box']
-    if not dataset_srs.IsSame(target_srs):
-        bbox = pygeoprocessing.transform_bounding_box(
-            bbox, dataset_wkt, target_projection_wkt)
+    xmin, ymin, xmax, ymax = dataset_info['bounding_box']
+    center_x = (xmin + xmax) / 2
+    center_y = (ymin + ymax) / 2
 
-    xmin, ymin, xmax, ymax = bbox
-    return (xmin + xmax) / 2, (ymin + ymax) / 2
+    if not dataset_srs.IsSame(target_srs):
+        transformer = create_coordinate_transformer(dataset_srs, target_srs)
+        center_x, center_y, _ = transformer.TransformPoint(
+            center_x, center_y)
+
+    return center_x, center_y
 
 
 def get_raster_pixel_size_in_target_proj_units(
@@ -1072,7 +1075,7 @@ def get_raster_pixel_size_in_target_proj_units(
     the same units as a target projection.
 
     Args:
-        raster_path (str): Path to projected raster
+        raster_path (str): Path to projected or geographic raster
         target_projection_wkt (str): A Well-Known Text projection with the
             units into which to translate the original pixel size of
             ``raster_path``.
@@ -1086,7 +1089,9 @@ def get_raster_pixel_size_in_target_proj_units(
 
     Raises:
         ValueError if the center of ``dataset_for_center`` is not inside the
-            spatial extent of ``raster_path``.
+            spatial extent of ``raster_path``. Note that the center is only
+            checked if the source raster's projection is different from
+            the target projection.
 
     Returns:
         tuple[float, float]: (pixel_width, pixel_height) in the target

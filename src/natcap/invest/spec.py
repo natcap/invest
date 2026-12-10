@@ -285,7 +285,7 @@ def _get_pixel_size_options(args, model_spec, default_id=None):
                 formatted_pixelsize = f" ({pixelsize[0]:.{3}g}, "\
                     f"{abs(pixelsize[1]):.{3}g} {projection_units})"
             except (RuntimeError, ValueError):
-                # raised if current_projection_wkt is unprojected or not args.get(projection_input_id)
+                # raised if current_projection_wkt is unprojected
                 pass
 
         display_name += f"{formatted_pixelsize}"
