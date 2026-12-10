@@ -23,4 +23,9 @@ LULC_PRE_CAPTION = gettext(
     'first).'
 )
 
+ALIGNED_INPUTS_CAPTION = gettext(
+    'The inputs plotted in this report are the versions that have been aligned, '
+    'clipped, and reprojected as necessary to match the other spatial inputs.'
+)
+
 TABLE_PAGINATION_THRESHOLD = 10

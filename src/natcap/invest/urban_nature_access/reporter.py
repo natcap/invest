@@ -135,9 +135,11 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         ``None``
     """
 
+    # When plotting inputs, plot intermediate (aligned) version,
+    # but use description from input spec for the caption.
     input_raster_config_list = [
         RasterPlotConfig(
-            raster_path=args_dict['population_raster_path'],
+            raster_path=file_registry['aligned_population'],
             datatype=RasterDatatype.continuous,
             spec=model_spec.get_input('population_raster_path')
         )
@@ -185,7 +187,7 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         pop_group_list = list(
             filter(lambda x: re.match('^pop_', x),
                    validation.load_fields_from_vector(
-                       args_dict['admin_boundaries_vector_path'])))
+                       file_registry['reprojected_admin_boundaries'])))
 
         for group in pop_group_list:
             output_accessible_list.append(
@@ -294,8 +296,8 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         input_raster_config_list)
 
     lulc_img_src, lulc_legend_html = raster_utils.plot_categorical_raster_with_table(
-        [args_dict['lulc_raster_path']])
-    lulc_caption = f"{os.path.basename(args_dict['lulc_raster_path'])}:" \
+        [file_registry['aligned_lulc']])
+    lulc_caption = f"{os.path.basename(file_registry['aligned_lulc'])}:" \
         f"{model_spec.get_input('lulc_raster_path').about}"
 
     outputs_img_src = raster_utils.plot_and_base64_encode_rasters(
@@ -305,9 +307,6 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
 
     output_accessible_img_src = raster_utils.plot_and_base64_encode_rasters(
         output_accessible_list)
-
-    input_raster_stats_table = raster_utils.raster_inputs_summary(
-        args_dict, model_spec).to_html(na_rep='')
 
     output_raster_stats_table = raster_utils.raster_workspace_summary(
         file_registry).to_html(na_rep='')
@@ -344,6 +343,7 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
             args_dict=args_dict,
             inputs_img_src=inputs_img_src,
             inputs_caption=inputs_raster_caption,
+            aligned_inputs_caption=report_constants.ALIGNED_INPUTS_CAPTION,
             lulc_img_src=lulc_img_src,
             lulc_legend_html=lulc_legend_html,
             lulc_caption=lulc_caption,
@@ -359,7 +359,6 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
             intermediates_caption=intermediates_caption,
             raster_group_caption=report_constants.RASTER_GROUP_CAPTION,
             output_raster_stats_table=output_raster_stats_table,
-            input_raster_stats_table=input_raster_stats_table,
             stats_table_note=report_constants.STATS_TABLE_NOTE,
             admin_map_json=admin_map_json,
             vector_plot_captions=vector_plot_captions,

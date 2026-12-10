@@ -23,11 +23,11 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
     """
 
     dem_config = RasterPlotConfig(
-        raster_path=args_dict['dem_path'],
+        raster_path=file_registry['aligned_dem'],
         datatype=RasterDatatype.continuous,
         spec=model_spec.get_input('dem_path'))
     runoff_proxy_config = RasterPlotConfig(
-        raster_path=args_dict['runoff_proxy_path'],
+        raster_path=file_registry['aligned_runoff_proxy'],
         datatype=RasterDatatype.continuous,
         spec=model_spec.get_input('runoff_proxy_path'))
     input_raster_plot_configs = [dem_config, runoff_proxy_config]

@@ -282,19 +282,22 @@ def report(file_registry: dict[str, str], args_dict: dict,
     """
 
     # Input rasters: LULC, reference evapotranspiration
+    # Plot intermediate outputs (aligned/reprojected) instead of raw inputs.
     lulc_raster_heading = gettext('Land Use/Land Cover Input')
     (lulc_img_src,
      lulc_legend_html) = raster_utils.plot_categorical_raster_with_table(
-        [args_dict['lulc_raster_path']])
-    lulc_filename = os.path.basename(args_dict['lulc_raster_path'])
+        [file_registry['lulc']])
+    lulc_filename = os.path.basename(file_registry['lulc'])
+    # For caption, use description from input spec.
     lulc_desc = model_spec.get_input('lulc_raster_path').about
     lulc_caption = f'{lulc_filename}:{lulc_desc}'
 
     et0_raster_heading = gettext(
         'Reference Evapotranspiration Input')
     et0_raster_plot_configs = [
-        RasterPlotConfig(args_dict['ref_eto_raster_path'],
+        RasterPlotConfig(file_registry['ref_eto'],
                          RasterDatatype.continuous,
+                         # For caption, use description from input spec.
                          model_spec.get_input('ref_eto_raster_path'),
                          colormap='Greens'),
     ]
@@ -389,9 +392,6 @@ def report(file_registry: dict[str, str], args_dict: dict,
     biophysical_raster_caption = raster_utils.caption_raster_list(
         biophysical_raster_plot_configs)
 
-    input_raster_stats_table = raster_utils.raster_inputs_summary(
-        args_dict, model_spec).to_html(na_rep='')
-
     output_raster_stats_table = raster_utils.raster_workspace_summary(
         file_registry).to_html(na_rep='')
 
@@ -417,6 +417,7 @@ def report(file_registry: dict[str, str], args_dict: dict,
             bldg_map_json=bldg_map_json,
             bldg_map_caption=bldg_map_caption,
             bldg_map_source_list=bldg_map_source_list,
+            aligned_inputs_caption=report_constants.ALIGNED_INPUTS_CAPTION,
             lulc_raster_heading=lulc_raster_heading,
             lulc_img_src=lulc_img_src,
             lulc_legend_html=lulc_legend_html,
@@ -432,7 +433,6 @@ def report(file_registry: dict[str, str], args_dict: dict,
             biophysical_raster_caption=biophysical_raster_caption,
             raster_group_caption=report_constants.RASTER_GROUP_CAPTION,
             output_raster_stats_table=output_raster_stats_table,
-            input_raster_stats_table=input_raster_stats_table,
             stats_table_note=report_constants.STATS_TABLE_NOTE,
             model_spec_outputs=model_spec.outputs,
         ))

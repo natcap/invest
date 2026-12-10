@@ -193,7 +193,7 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
 
     input_raster_config_list = [
         RasterPlotConfig(
-            raster_path=args_dict['dem_raster_path'],
+            raster_path=file_registry['dem_aligned'],
             datatype=RasterDatatype.continuous,
             spec=model_spec.get_input('dem_raster_path'))
     ]
@@ -201,7 +201,7 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
     if args_dict['user_defined_local_recharge']:
         input_raster_config_list.append(
             RasterPlotConfig(
-                raster_path=args_dict['l_path'],
+                raster_path=file_registry['l'],
                 datatype=RasterDatatype.divergent,
                 spec=model_spec.get_input('l_path'),
                 colormap='BrBG'))
@@ -231,7 +231,7 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
 
         input_raster_config_list.append(
             RasterPlotConfig(
-                raster_path=args_dict['soil_group_path'],
+                raster_path=file_registry['soil_group_aligned'],
                 datatype=RasterDatatype.nominal,
                 spec=model_spec.get_input('soil_group_path')))
 
@@ -301,17 +301,15 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
     output_raster_stats_table = raster_utils.raster_workspace_summary(
             file_registry).to_html(na_rep='')
 
-    input_raster_stats_table = raster_utils.raster_inputs_summary(
-            args_dict, model_spec).to_html(na_rep='')
-
     inputs_img_src = raster_utils.plot_and_base64_encode_rasters(
             input_raster_config_list)
     inputs_raster_caption = raster_utils.caption_raster_list(
             input_raster_config_list)
 
     lulc_img_src, lulc_legend_html = raster_utils.plot_categorical_raster_with_table(
-        [args_dict['lulc_raster_path']])
-    lulc_caption = f"{os.path.basename(args_dict['lulc_raster_path'])}:{model_spec.get_input('lulc_raster_path').about}"
+        [file_registry['lulc_aligned']])
+    lulc_caption = (f"{os.path.basename(file_registry['lulc_aligned'])}:"
+                    f"{model_spec.get_input('lulc_raster_path').about}")
 
     with open(target_html_filepath, 'w', encoding='utf-8') as target_file:
         target_file.write(TEMPLATE.render(
@@ -334,9 +332,9 @@ def report(file_registry, args_dict, model_spec, target_html_filepath):
             outputs_caption=output_raster_caption,
             qf_rasters=qf_rasters,
             output_raster_stats_table=output_raster_stats_table,
-            input_raster_stats_table=input_raster_stats_table,
             inputs_img_src=inputs_img_src,
             inputs_caption=inputs_raster_caption,
+            aligned_inputs_caption=report_constants.ALIGNED_INPUTS_CAPTION,
             lulc_img_src=lulc_img_src,
             lulc_legend_html=lulc_legend_html,
             lulc_caption=lulc_caption,

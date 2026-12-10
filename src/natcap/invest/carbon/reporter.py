@@ -63,9 +63,12 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
     Returns:
         ``None``
     """
-    lulc_raster_list = [args_dict['lulc_bas_path']]
-    lulc_caption = [
-        f"{os.path.basename(args_dict['lulc_bas_path'])}:{model_spec.get_input('lulc_bas_path').about}"]
+    # When plotting inputs, plot intermediate (aligned) version,
+    # but use description from input spec for the caption.
+    lulc_raster_list = [file_registry['aligned_lulc_bas']]
+    lulc_caption = [(
+        f"{os.path.basename(file_registry['aligned_lulc_bas'])}:"
+        f"{model_spec.get_input('lulc_bas_path').about}")]
 
     output_raster_config_list = [
         RasterPlotConfig(
@@ -81,9 +84,10 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
         for pool_type in _CARBON_POOLS]]
 
     if args_dict['calc_sequestration']:
-        lulc_raster_list.append(args_dict['lulc_alt_path'])
-        lulc_caption.append(
-            f"{os.path.basename(args_dict['lulc_alt_path'])}:{model_spec.get_input('lulc_alt_path').about}")
+        lulc_raster_list.append(file_registry['aligned_lulc_alt'])
+        lulc_caption.append((
+            f"{os.path.basename(file_registry['aligned_lulc_alt'])}:"
+            f"{model_spec.get_input('lulc_alt_path').about}"))
 
         output_raster_config_list.extend([
             RasterPlotConfig(
@@ -137,9 +141,6 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
     lulc_img_src, lulc_legend_html = raster_utils.plot_categorical_raster_with_table(
         lulc_raster_list)
 
-    input_raster_stats_table = raster_utils.raster_inputs_summary(
-        args_dict, model_spec).to_html(na_rep='')
-
     output_raster_stats_table = raster_utils.raster_workspace_summary(
         file_registry).to_html(na_rep='')
 
@@ -167,8 +168,8 @@ def report(file_registry: dict, args_dict: dict, model_spec: ModelSpec,
             intermediate_raster_sections=intermediate_raster_sections,
             raster_group_caption=report_constants.RASTER_GROUP_CAPTION,
             output_raster_stats_table=output_raster_stats_table,
-            input_raster_stats_table=input_raster_stats_table,
             stats_table_note=report_constants.STATS_TABLE_NOTE,
+            aligned_inputs_caption=report_constants.ALIGNED_INPUTS_CAPTION,
             model_spec_outputs=model_spec.outputs,
         ))
 
