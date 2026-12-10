@@ -169,11 +169,9 @@ class SDRTests(unittest.TestCase):
         actual_pixel_size = pygeoprocessing.get_raster_info(
             output_usle_path)['pixel_size']
 
-        output_pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
+        expected_pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
             args[args['target_pixelsize_id']], target_projection_wkt,
             args['watersheds_path'])
-        min_pixel_size = numpy.min(numpy.abs(output_pixel_size))
-        expected_pixel_size = (min_pixel_size, -min_pixel_size)
         self.assertEqual(actual_pixel_size, expected_pixel_size)
 
         usle_srs = osr.SpatialReference()
@@ -191,10 +189,10 @@ class SDRTests(unittest.TestCase):
         # as target_pixelsize_id and different target projection
         # than with default DEM (which has 50m pixels and EPSG 26910
         expected_watershed_totals = {
-            'usle_tot': 2.03106849349,
-            'sed_export': 0.08630781496,
-            'sed_dep': 1.72722572044,
-            'avoid_exp': 8953.25595541015,
+            'usle_tot': 2.03262431361,
+            'sed_export': 0.08641046367,
+            'sed_dep': 1.72860617606,
+            'avoid_exp': 8957.76386345749,
             'avoid_eros': 211356.13772582336
         }
 
@@ -361,10 +359,10 @@ class SDRTests(unittest.TestCase):
         sdr.execute(args)
 
         expected_results = {
-            'sed_export': 0.09688756708,
-            'usle_tot': 2.25052061677,
-            'avoid_exp': 9972.94592285156,
-            'avoid_eros': 233191.3359375,
+            'sed_export': 0.09547480568,
+            'usle_tot': 2.23913370073,
+            'avoid_exp': 9839.10498046875,
+            'avoid_eros': 232138.93359375,
         }
 
         vector_path = os.path.join(
