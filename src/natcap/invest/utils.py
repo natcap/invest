@@ -1021,13 +1021,14 @@ def base_model_id(model_id: str) -> str:
     return model_id.split('@')[0]
 
 
-def _get_center_of_dataset_in_another_projection(
+def _reproject_center_of_dataset(
         dataset_path, target_projection_wkt):
-    """Get approx. center of dataset in projection ``target_projection_wkt``
+    """Transform center of dataset to ``target_projection_wkt``
 
-    Note that source dataset should have a local (not global) extent
-    because if the bounding box of source dataset crosses the antimeridian
-    the center calculation may be incorrect.
+    NOTE: The center of the dataset is calculated from its bounding box in
+    its native CRS, before being transformed to the target CRS. Due to
+    longitude wrapping, the estimated center may be incorrect for geographic
+    datasets that cross the antimeridian.
 
     Args:
         dataset_path (str): Path to spatial dataset from which to get the
@@ -1119,7 +1120,7 @@ def get_raster_pixel_size_in_target_proj_units(
         if not dataset_for_center:
             center_col, center_row = n_cols/2, n_rows/2
         else:
-            center_point = _get_center_of_dataset_in_another_projection(
+            center_point = _reproject_center_of_dataset(
                 dataset_for_center, raster_wkt)
             center_col, center_row = gdal.ApplyGeoTransform(
                 gdal.InvGeoTransform(raster_info['geotransform']),
