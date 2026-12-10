@@ -170,7 +170,8 @@ class SDRTests(unittest.TestCase):
             output_usle_path)['pixel_size']
 
         output_pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
-            args[args['target_pixelsize_id']], target_projection_wkt)
+            args[args['target_pixelsize_id']], target_projection_wkt,
+            args['watersheds_path'])
         min_pixel_size = numpy.min(numpy.abs(output_pixel_size))
         expected_pixel_size = (min_pixel_size, -min_pixel_size)
         self.assertEqual(actual_pixel_size, expected_pixel_size)
