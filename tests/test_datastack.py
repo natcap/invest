@@ -55,85 +55,32 @@ class DatastackArchiveTests(unittest.TestCase):
         """Remove temporary workspace."""
         shutil.rmtree(self.workspace)
 
-    @staticmethod
-    def execute_model(workspace, source_parameter_set):
-        """Helper function to run a model from its parameter set file.
-
-        Args:
-            workspace (str): The path to the workspace to use for the test run.
-                All files will be written here.
-            source_parameter_set (str): The path to the parameter set from
-                which the args dict and model name should be loaded.
-
-        Returns:
-            ``None``
-        """
-        from natcap.invest import datastack
-
-        source_args = datastack.extract_parameter_set(source_parameter_set)
-        model_name = source_args.model_name
-
-        datastack_archive_path = os.path.join(
-            workspace, 'datastack.invs.tar.gz')
-        datastack.build_datastack_archive(
-            source_args.args, model_name, datastack_archive_path)
-
-        extraction_dir = os.path.join(workspace, 'archived_data')
-        args = datastack.extract_datastack_archive(
-            datastack_archive_path, extraction_dir)
-        args['workspace_dir'] = os.path.join(workspace, 'workspace')
-
-        # validate the args for good measure
-        module = importlib.import_module(name=model_name)
-        errors = module.validate(args)
-        if errors != []:
-            raise AssertionError(
-                f"Errors founds: {pprint.pformat(errors)}")
-
-        module.execute(args)
-
-    @unittest.skip('Sample data not usually cloned for test runs.')
-    def test_coastal_blue_carbon(self):
-        """Datastack: Test CBC."""
-        source_parameter_set_path = os.path.join(
-            SAMPLE_DATA_DIR, 'CoastalBlueCarbon',
-            'cbc_galveston_bay.invs.json')
-        DatastackArchiveTests.execute_model(
-            self.workspace, source_parameter_set_path)
-
-    @unittest.skip('Sample data not usually cloned for test runs.')
-    def test_habitat_quality(self):
-        """Datastack: Test Habitat Quality."""
-        source_parameter_set_path = os.path.join(
-            SAMPLE_DATA_DIR, 'HabitatQuality',
-            'habitat_quality_willamette.invs.json')
-        DatastackArchiveTests.execute_model(
-            self.workspace, source_parameter_set_path)
-
-    @unittest.skip('Sample data not usually cloned for test runs.')
-    def test_cv(self):
-        """Datastack: Test Coastal Vulnerability."""
-        source_parameter_set_path = os.path.join(
-            SAMPLE_DATA_DIR, 'CoastalVulnerability',
-            'coastal_vuln_grandbahama.invs.json')
-        DatastackArchiveTests.execute_model(
-            self.workspace, source_parameter_set_path)
-
-    @unittest.skip('Sample data not usually cloned for test runs.')
-    def test_recreation(self):
-        source_parameter_set_path = os.path.join(
-            SAMPLE_DATA_DIR, 'recreation', 'recreation_andros.invs.json')
-        DatastackArchiveTests.execute_model(
-            self.workspace, source_parameter_set_path)
-
     def test_collect_simple_parameters(self):
         """Datastack: test collect simple parameters."""
         from natcap.invest import datastack
         params = {
             'a': 1,
             'b': 'hello there',
-            'c': 'plain bytestring',
-            'd': '',
+            'workspace_dir': os.path.join(self.workspace),
+        }
+
+        archive_path = os.path.join(self.workspace, 'archive.invs.tar.gz')
+
+        with patch('natcap.invest.datastack.models') as p:
+            p.model_id_to_pyname = MOCK_MODEL_ID_TO_PYNAME
+            with self.assertRaises(ValueError) as cm:
+                datastack.build_datastack_archive(
+                    params, 'simple_parameters', archive_path)
+            self.assertIn('No datastack files were found', str(cm.exception))
+
+    def test_archive_with_missing_files(self):
+        """Datastack: test collect mix of parameters."""
+        from natcap.invest import datastack
+        params = {
+            'a': 1,
+            'b': 'hello there',
+            'c': 'does_not_exist.txt',
+            'd': os.path.join(DATA_DIR, 'landcover.tif'),
             'workspace_dir': os.path.join(self.workspace),
         }
 
@@ -143,17 +90,26 @@ class DatastackArchiveTests(unittest.TestCase):
             p.model_id_to_pyname = MOCK_MODEL_ID_TO_PYNAME
             datastack.build_datastack_archive(
                 params, 'simple_parameters', archive_path)
+
         out_directory = os.path.join(self.workspace, 'extracted_archive')
         datastack._tarfile_safe_extract(archive_path, out_directory)
 
-        self.assertEqual(len(os.listdir(out_directory)), 3)
+        self.assertCountEqual(
+            os.listdir(out_directory),
+            ['data', 'log.txt', 'parameters.invest.json'])
+        self.assertEqual(
+            len(os.listdir(os.path.join(out_directory, 'data'))),
+            1)  # only 1 file in the parameters existed
 
         # We expect the workspace to be excluded from the resulting args dict.
+        expected_args = params.copy()
+        del expected_args['workspace_dir']
+        expected_args['d'] = os.path.join('data/d_raster/landcover.tif')
         with open(os.path.join(
                 out_directory, datastack.DATASTACK_PARAMETER_FILENAME)) as file:
             self.assertEqual(
                 json.load(file)['args'],
-                {'a': 1, 'b': 'hello there', 'c': 'plain bytestring', 'd': ''})
+                expected_args)
 
     def test_collect_rasters(self):
         """Datastack: test collect GDAL rasters."""
@@ -733,8 +689,8 @@ class ParameterSetTest(unittest.TestCase):
         params = {
             'a': 1,
             'b': 'hello there',
-            'c': 'plain bytestring',
-            'd': '',
+            'c': '',
+            'd': os.path.join(DATA_DIR, 'landcover.tif'),
         }
 
         archive_path = os.path.join(self.workspace, 'archive.invs.tar.gz')
@@ -744,12 +700,16 @@ class ParameterSetTest(unittest.TestCase):
             datastack.build_datastack_archive(
                 params, 'simple_parameters', archive_path)
 
+        extract_path = os.path.join(self.workspace, 'archive')
         stack_type, stack_info = datastack.get_datastack_info(
-            archive_path, extract_path=os.path.join(self.workspace, 'archive'))
+            archive_path, extract_path=extract_path)
 
         self.assertEqual(stack_type, 'archive')
+        expected_params = params.copy()
+        expected_params['d'] = os.path.join(
+            extract_path, 'data', 'd_raster', 'landcover.tif')
         self.assertEqual(stack_info, datastack.ParameterSet(
-            params, 'simple_parameters'))
+            expected_params, 'simple_parameters'))
 
     def test_get_datastack_info_parameter_set(self):
         """Datastack: test get datastack info parameter set."""
@@ -759,7 +719,7 @@ class ParameterSetTest(unittest.TestCase):
         params = {
             'a': 1,
             'b': 'hello there',
-            'c': 'plain bytestring',
+            'c': '',
             'd': '',
         }
 

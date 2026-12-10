@@ -555,6 +555,15 @@ class FileInput(Input):
         # standardize on linux filepaths.
         source_path = value.replace('\\', '/')
 
+        # This guards against remote files that do exist but should be
+        # excluded from the archive. And files that do not exist.
+        if not os.path.exists(source_path):
+            LOGGER.warning(
+                f'{source_path} will not be archived.'
+                'It does not exist on the local filesystem')
+            datastack.args[self.id] = source_path
+            return
+
         # If we already know about the parameter, then we can just reuse it
         # and skip the file copying.
         if source_path in datastack.files_found:
@@ -567,7 +576,6 @@ class FileInput(Input):
         shutil.copyfile(source_path, target_filepath)
         datastack.args[self.id] = target_filepath
         datastack.files_found[source_path] = target_filepath
-
 
 
 class SpatialFileInput(FileInput):
@@ -648,6 +656,15 @@ class SpatialFileInput(FileInput):
         # Python can't handle mixed file separators, so let's just
         # standardize on linux filepaths.
         source_path = value.replace('\\', '/')
+
+        # This guards against remote files that do exist but should be
+        # excluded from the archive. And files that do not exist.
+        if not os.path.exists(source_path):
+            LOGGER.warning(
+                f'{source_path} will not be archived.'
+                'It does not exist on the local filesystem')
+            datastack.args[self.id] = source_path
+            return
 
         # If we already know about the parameter, then we can just reuse it
         # and skip the file copying.
@@ -1349,6 +1366,15 @@ class CSVInput(FileInput):
         # Python can't handle mixed file separators, so let's just
         # standardize on linux filepaths.
         source_path = value.replace('\\', '/')
+
+        # This guards against remote files that do exist but should be
+        # excluded from the archive. And files that do not exist.
+        if not os.path.exists(source_path):
+            LOGGER.warning(
+                f'{source_path} will not be archived.'
+                'It does not exist on the local filesystem')
+            datastack.args[self.id] = source_path
+            return
 
         # If we already know about the parameter, then we can just reuse it
         # and skip the file copying.
