@@ -416,7 +416,7 @@ class UFRMTests(unittest.TestCase):
             args["lulc_path"])['projection_wkt']
         expected_pixelsize_info = utils.get_raster_pixel_size_in_target_proj_units(
             args["soils_hydrological_group_raster_path"],
-            expected_projection_wkt)
+            expected_projection_wkt, args["aoi_watersheds_path"])
         output_file_info = pygeoprocessing.get_raster_info(
             file_reg['runoff_retention_index'])
 
