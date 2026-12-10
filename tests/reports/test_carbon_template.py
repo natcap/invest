@@ -26,6 +26,7 @@ def _get_render_args(model_spec):
     agg_results_table = '<table class="test__agg-results-table"></table>'
     lulc_legend_html = '<table class="test__lulc-legend-table"></table>'
     lulc_caption = ['lulc.tif: LULC map']
+    aligned_inputs_caption = 'These are aligned inputs!'
 
     return {
         'report_script': model_spec.reporter,
@@ -38,6 +39,7 @@ def _get_render_args(model_spec):
         'timestamp': timestamp,
         'args_dict': args_dict,
         'agg_results_table': agg_results_table,
+        'aligned_inputs_caption': aligned_inputs_caption,
         'inputs_img_src': img_src,
         'inputs_caption': inputs_caption,
         'lulc_caption': lulc_caption,
