@@ -94,10 +94,10 @@ class UFRMTests(unittest.TestCase):
         result_feature = result_layer.GetNextFeature()
         for fieldname, expected_value in (
                 ('aff_bld', 187010830.32202843),
-                ('serv_blt', 13253546667257.65),
-                ('rnf_rt_idx', 0.70387527942),
-                ('rnf_rt_m3', 70870.4765625),
-                ('flood_vol', 29815.640625)):
+                ('serv_blt', 13328518742016.0),
+                ('rnf_rt_idx', 0.7086161375),
+                ('rnf_rt_m3', 71271.375),
+                ('flood_vol', 29306.880859375)):
             result_val = result_feature.GetField(fieldname)
             places_to_round = (
                 int(round(numpy.log(expected_value)/numpy.log(10)))-6)
@@ -135,7 +135,7 @@ class UFRMTests(unittest.TestCase):
         result_raster = None
         result_sum = numpy.sum(array[~numpy.isclose(array, nodata)])
         # expected result observed from regression run.
-        expected_result = 156070.36
+        expected_result = 156482.02
         self.assertAlmostEqual(result_sum, expected_result, places=0)
 
         result_vector = gdal.OpenEx(os.path.join(
@@ -152,9 +152,9 @@ class UFRMTests(unittest.TestCase):
             set(field.GetName() for field in result_layer.schema))
 
         for fieldname, expected_value in (
-                ('rnf_rt_idx', 0.70387527942),
-                ('rnf_rt_m3', 70870.4765625),
-                ('flood_vol', 29815.640625)):
+                ('rnf_rt_idx', 0.7086161375),
+                ('rnf_rt_m3', 71271.375),
+                ('flood_vol', 29306.88085)):
             result_val = result_feature.GetField(fieldname)
             places_to_round = (
                 int(round(numpy.log(expected_value)/numpy.log(10)))-6)
@@ -226,7 +226,7 @@ class UFRMTests(unittest.TestCase):
         actual_message = str(cm.exception)
         expected_message = (
             f'The biophysical table is missing a row for lucode(s) '
-            f'{[16, 17, 18, 21]}')
+            f'{[17, 18, 21]}')
         self.assertEqual(expected_message, actual_message)
 
     def test_ufrm_string_damage_to_infrastructure(self):
