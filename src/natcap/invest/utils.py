@@ -1064,7 +1064,7 @@ def _get_center_of_dataset_in_another_projection(
 
 def get_raster_pixel_size_in_target_proj_units(
         raster_path, target_projection_wkt, dataset_for_center=None):
-    """Get pixel size of a raster in units of `target_projection_wkt`.
+    """Get square pixel size of a raster in units of `target_projection_wkt`.
 
     Use gdal to auto calculate the target pixel size if transforming
     the raster to a target projection. This is useful for getting the
@@ -1102,7 +1102,11 @@ def get_raster_pixel_size_in_target_proj_units(
     target_srs.ImportFromWkt(target_projection_wkt)
 
     pixel_width, pixel_height = raster_info['pixel_size']
-    if not raster_srs.IsSame(target_srs):
+    if raster_srs.IsSame(target_srs):
+        square_pixel_size = numpy.mean([abs(raster_info['pixel_size'][0]),
+                                        abs(raster_info['pixel_size'][1])])
+        return (square_pixel_size, -square_pixel_size)
+    else:
         src_ds = gdal.OpenEx(raster_path, gdal.OF_RASTER)
         n_cols, n_rows = raster_info['raster_size']
         if not dataset_for_center:

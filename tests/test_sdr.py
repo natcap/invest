@@ -191,11 +191,11 @@ class SDRTests(unittest.TestCase):
         # as target_pixelsize_id and different target projection
         # than with default DEM (which has 50m pixels and EPSG 26910
         expected_watershed_totals = {
-            'usle_tot': 2.03262342813,
-            'sed_export': 0.08641148304,
-            'sed_dep': 1.72857285032,
-            'avoid_exp': 8957.8609356356,
-            'avoid_eros': 211355.9430149,
+            'usle_tot': 2.03106849349,
+            'sed_export': 0.08630781496,
+            'sed_dep': 1.72722572044,
+            'avoid_exp': 8953.25595541015,
+            'avoid_eros': 211356.13772582336
         }
 
         vector_path = os.path.join(
@@ -357,14 +357,14 @@ class SDRTests(unittest.TestCase):
         # use predefined directory so test can clean up files during teardown
         args = SDRTests.generate_base_args(self.workspace_dir)
         args['dem_path'] = os.path.join(SAMPLE_DATA, 'dem_non_square.tif')
-        # make args explicit that this is a base run of SWY
+        # make args explicit that this is a base run of SDR
         sdr.execute(args)
 
         expected_results = {
-            'sed_export': 0.08896198869,
-            'usle_tot': 1.86480891705,
-            'avoid_exp': 9203.955078125,
-            'avoid_eros': 194212.28125,
+            'sed_export': 0.09688756708,
+            'usle_tot': 2.25052061677,
+            'avoid_exp': 9972.94592285156,
+            'avoid_eros': 233191.3359375,
         }
 
         vector_path = os.path.join(
