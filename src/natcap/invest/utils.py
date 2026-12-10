@@ -1038,6 +1038,7 @@ def _get_center_of_dataset_in_another_projection(
     Returns:
         tuple[float, float]: Center coordinate of source dataset transformed
             into target projection.
+
     """
     gis_type = pygeoprocessing.get_gis_type(dataset_path)
     # handle a file with gis_type = 3
@@ -1080,7 +1081,7 @@ def get_raster_pixel_size_in_target_proj_units(
             units into which to translate the original pixel size of
             ``raster_path``.
         dataset_for_center (str): Optional path to a raster or vector dataset.
-             The center of this dataset will be used to construct the window at
+            The center of this dataset will be used to construct the window at
             which we estimate the pixel size in the target projection. It is
             particularly useful to provide a ``dataset_for_center`` if
             ``raster_path`` covers a large geographic extent. This dataset may
@@ -1096,6 +1097,7 @@ def get_raster_pixel_size_in_target_proj_units(
     Returns:
         tuple[float, float]: (pixel_width, pixel_height) in the target
             projection units.
+
     """
     raster_info = pygeoprocessing.get_raster_info(raster_path)
     raster_wkt = raster_info["projection_wkt"]
