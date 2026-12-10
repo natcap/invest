@@ -183,6 +183,16 @@ Urban Mental Health
   size transformed into the target projection, instead of only converting if
   the target pixel size was not already projected in meters.
 
+Urban Stormwater Retention
+==========================
+* A user may now select which model inputs define the target projection and
+  pixel size, respectively, for the model outputs. If not specified, the
+  model will use the projection and pixel size of the LULC raster.
+  (`#2873 <https://github.com/natcap/invest/issues/2873>`_)
+* When an AOI is provided, the inputs will be clipped to its bounding box
+  (buffered by the ``retention_radius`` distance, if provided) during
+  alignment. (`#2873 <https://github.com/natcap/invest/issues/2873>`_)
+
 3.21.0 (2026-11-18)
 -------------------
 
