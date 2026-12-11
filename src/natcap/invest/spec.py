@@ -3245,9 +3245,12 @@ TARGET_PIXELSIZE = OptionSpatialInput(
     id="target_pixelsize_id",
     name=gettext("target pixel size"),
     about=gettext(
-        "Input with target pixel size to which all other spatial "
-        "inputs will be resampled. Units displayed match those of the selected "
-        "Target Projection."),
+        "Input with the pixel size to which all other raster inputs will"
+        " be resampled. Square pixel size is estimated at a representative"
+        " center location in the target projection, or calculated as the"
+        " average of the pixel width and height if no reprojection is needed."
+        " Therefore, the pixel size may not be a round number and is given"
+        " in the units of the target projection."),
     required=False,  # models will fallback to using default target pixel size
     options=[],
     dropdown_function=_get_pixel_size_options
