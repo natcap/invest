@@ -169,10 +169,9 @@ class SDRTests(unittest.TestCase):
         actual_pixel_size = pygeoprocessing.get_raster_info(
             output_usle_path)['pixel_size']
 
-        output_pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
-            args[args['target_pixelsize_id']], target_projection_wkt)
-        min_pixel_size = numpy.min(numpy.abs(output_pixel_size))
-        expected_pixel_size = (min_pixel_size, -min_pixel_size)
+        expected_pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
+            args[args['target_pixelsize_id']], target_projection_wkt,
+            args['watersheds_path'])
         self.assertEqual(actual_pixel_size, expected_pixel_size)
 
         usle_srs = osr.SpatialReference()
@@ -190,11 +189,11 @@ class SDRTests(unittest.TestCase):
         # as target_pixelsize_id and different target projection
         # than with default DEM (which has 50m pixels and EPSG 26910
         expected_watershed_totals = {
-            'usle_tot': 2.03262342813,
-            'sed_export': 0.08641148304,
-            'sed_dep': 1.72857285032,
-            'avoid_exp': 8957.8609356356,
-            'avoid_eros': 211355.9430149,
+            'usle_tot': 2.03262431361,
+            'sed_export': 0.08641046367,
+            'sed_dep': 1.72860617606,
+            'avoid_exp': 8957.76386345749,
+            'avoid_eros': 211356.13772582336
         }
 
         vector_path = os.path.join(
@@ -356,14 +355,14 @@ class SDRTests(unittest.TestCase):
         # use predefined directory so test can clean up files during teardown
         args = SDRTests.generate_base_args(self.workspace_dir)
         args['dem_path'] = os.path.join(SAMPLE_DATA, 'dem_non_square.tif')
-        # make args explicit that this is a base run of SWY
+        # make args explicit that this is a base run of SDR
         sdr.execute(args)
 
         expected_results = {
-            'sed_export': 0.08896198869,
-            'usle_tot': 1.86480891705,
-            'avoid_exp': 9203.955078125,
-            'avoid_eros': 194212.28125,
+            'sed_export': 0.09547480568,
+            'usle_tot': 2.23913370073,
+            'avoid_exp': 9839.10498046875,
+            'avoid_eros': 232138.93359375,
         }
 
         vector_path = os.path.join(

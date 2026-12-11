@@ -313,8 +313,8 @@ class UMHTests(unittest.TestCase):
 
         expected_prev_cases = numpy.full((4, 6), PGP_FLOAT32_NODATA)
         expected_prev_cases[1:3, 1:4] = numpy.array(
-            ((-10.455142, -32.107536, -74.798858),
-             (-102.963333, -44.918373, -19.016109)))
+            ((-10.460928, -32.184677, -74.66275),
+             (-103.13507, -44.79713, -19.056664)))
         numpy.testing.assert_allclose(actual_prev_cases, expected_prev_cases)
 
     def test_NDVI_extent_too_small(self):
@@ -943,7 +943,7 @@ class UMHTests(unittest.TestCase):
         vector_wkt = pygeoprocessing.get_vector_info(vector_path)['projection_wkt']
 
         actual_pixel_size = urban_mental_health._get_raster_pixel_size_in_meters(
-            raster_path, vector_wkt)
+            raster_path, vector_wkt, vector_path)
 
         self.assertEqual(actual_pixel_size, (100, -100))
 
@@ -980,7 +980,7 @@ class UMHTests(unittest.TestCase):
             raster_path)
 
         actual_pixel_size = urban_mental_health._get_raster_pixel_size_in_meters(
-            raster_path, vector_wkt)
+            raster_path, vector_wkt, raster_path)
 
         # expected pixel size calculated by gdal.Warping the raster to the
         # vector CRS (EPSG 26910) and then getting pixel size
@@ -1100,7 +1100,7 @@ class UMHTests(unittest.TestCase):
 
         pygeoprocessing.numpy_array_to_raster(
             raster_array, 0, pixel_size,
-            (ORIGIN_X, ORIGIN_Y), projection_wkt, args['ndvi_base'])
+            (-2151450, 2699250), projection_wkt, args['ndvi_base'])
 
         file_reg = urban_mental_health.execute(args)
 
@@ -1132,14 +1132,14 @@ class UMHTests(unittest.TestCase):
 
         raster_array = numpy.arange(10, 100, 10).reshape(3, 3)
         srs = osr.SpatialReference()
-        srs.ImportFromEPSG(2230)  # NAD83 / California zone 6 (ftUS)
+        srs.ImportFromEPSG(2270)  # NAD83 / Oregon south (ft)
         projection_wkt = srs.ExportToWkt()
 
         pygeoprocessing.numpy_array_to_raster(
             raster_array.astype(numpy.float32),
             FLOAT32_NODATA,
-            (10, -10),
-            (6019339.53, 2499628.03),
+            (300, -300),
+            (4141450, 1033183),
             projection_wkt,
             raster_path)
 

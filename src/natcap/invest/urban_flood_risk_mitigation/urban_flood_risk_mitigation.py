@@ -327,7 +327,7 @@ def execute(args):
     target_sr_wkt = utils.get_raster_or_vector_projection(
         target_projection_path)
     target_pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
-        target_pixelsize_path, target_sr_wkt)
+        target_pixelsize_path, target_sr_wkt, args['aoi_watersheds_path'])
     pixel_area = abs(target_pixel_size[0] * target_pixel_size[1])
 
     align_raster_list = [args['lulc_path'],
