@@ -69,8 +69,8 @@ Unreleased Changes
 General
 =======
 * Some models now allow users to select which raster or vector
-  input defines the output pixel size and projection. The output
-  pixel size for these models will always be resampled to square.
+  input defines the output pixel size and projection. The pixel
+  size for these models will always be resampled to square.
   (`#2267 <https://github.com/natcap/invest/issues/2267>`_),
   (`#2828 <https://github.com/natcap/invest/issues/2828>`_)
 * Additional data attributes (projection requirements and whether an input
