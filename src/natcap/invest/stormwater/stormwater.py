@@ -10,6 +10,7 @@ from osgeo import ogr
 from natcap.invest import gettext
 from natcap.invest import keywords
 from natcap.invest import spec
+from natcap.invest import utils
 from natcap.invest import validation
 from natcap.invest.unit_registry import u
 
@@ -25,6 +26,9 @@ MODEL_SPEC = spec.ModelSpec(
     model_id="stormwater",
     model_title=gettext("Urban Stormwater Retention"),
     userguide="stormwater.html",
+    aoi_input_id="aggregate_areas_path",
+    default_projection_id="lulc_path",
+    default_pixelsize_id="lulc_path",
     validate_spatial_overlap=True,
     different_projections_ok=True,
     aliases=(),
@@ -33,7 +37,8 @@ MODEL_SPEC = spec.ModelSpec(
         ["workspace_dir", "results_suffix"],
         ["lulc_path", "soil_group_path", "precipitation_path", "biophysical_table"],
         ["adjust_retention_ratios", "retention_radius", "road_centerlines_path"],
-        ["aggregate_areas_path", "replacement_cost"]
+        ["aggregate_areas_path", "replacement_cost"],
+        ["target_projection_id", "target_pixelsize_id"]
     ],
     inputs=[
         spec.WORKSPACE,
@@ -170,12 +175,12 @@ MODEL_SPEC = spec.ModelSpec(
         spec.AOI.model_copy(update=dict(
             id="aggregate_areas_path",
             about=gettext(
-                "Areas over which to aggregate results (typically watersheds or"
-                " sewersheds). The aggregated data are: average retention ratio and total"
-                " retention volume; average percolation ratio and total percolation"
-                " volume if percolation data was provided; total retention value if"
-                " replacement cost was provided; and total avoided pollutant load for"
-                " each pollutant provided."
+                "Areas over which to run the model and aggregate results (typically"
+                " watersheds or sewersheds). The aggregated data are: average retention"
+                " ratio and total retention volume; average percolation ratio and"
+                " total percolation volume if percolation data was provided; total"
+                " retention value if replacement cost was provided; and total avoided"
+                " pollutant load for each pollutant provided."
             ),
             required=False
         )),
@@ -185,7 +190,9 @@ MODEL_SPEC = spec.ModelSpec(
             about=gettext("Replacement cost of stormwater retention devices"),
             required=False,
             units=u.currency / u.meter**3
-        )
+        ),
+        spec.TARGET_PROJECTION,
+        spec.TARGET_PIXELSIZE,
     ],
     outputs=[
         spec.SingleBandRasterOutput(
@@ -265,9 +272,9 @@ MODEL_SPEC = spec.ModelSpec(
             id="aggregate",
             path="aggregate_data.gpkg",
             about=gettext(
-                "Map of aggregate data. This is identical to the aggregate areas input"
-                " vector, but each polygon is given additional fields with the aggregate"
-                " data."
+                "Map of aggregate data. This is a copy of the AOI, reprojected to"
+                " match the other spatial inputs. Each polygon is given additional"
+                " fields with the aggregate data."
             ),
             created_if="aggregate_areas_path",
             geometry_types={"POLYGON", "MULTIPOLYGON"},
@@ -347,8 +354,8 @@ MODEL_SPEC = spec.ModelSpec(
             id="lulc_aligned",
             path="intermediate/lulc_aligned.tif",
             about=gettext(
-                "Copy of the soil group raster input, cropped to the intersection"
-                " of the three raster inputs."
+                "Copy of the LULC raster input, aligned, clipped, and"
+                " reprojected to match the other spatial inputs."
             ),
             data_type=int,
             units=None
@@ -357,8 +364,8 @@ MODEL_SPEC = spec.ModelSpec(
             id="soil_group_aligned",
             path="intermediate/soil_group_aligned.tif",
             about=gettext(
-                "Copy of the soil group raster input, aligned to the LULC raster"
-                " and cropped to the intersection of the three raster inputs."
+                "Copy of the soil group raster input, aligned, clipped, and"
+                " reprojected to match the other spatial inputs."
             ),
             data_type=int,
             units=None
@@ -367,9 +374,8 @@ MODEL_SPEC = spec.ModelSpec(
             id="precipitation_aligned",
             path="intermediate/precipitation_aligned.tif",
             about=gettext(
-                "Copy of the precipitation raster input, aligned to the LULC"
-                " raster and cropped to the intersection of the three raster"
-                " inputs."
+                "Copy of the precipitation raster input, aligned, clipped, and"
+                " reprojected to match the other spatial inputs."
             ),
             data_type=float,
             units=u.millimeter / u.year
@@ -378,8 +384,8 @@ MODEL_SPEC = spec.ModelSpec(
             id="reprojected_centerlines",
             path="intermediate/reprojected_centerlines.gpkg",
             about=gettext(
-                "Copy of the road centerlines vector input, reprojected to the"
-                " LULC raster projection."
+                "Copy of the road centerlines vector input, reprojected to"
+                " match the other spatial inputs."
             ),
             geometry_types={"LINESTRING", "MULTILINESTRING"},
             fields=[]
@@ -510,45 +516,109 @@ def execute(args):
             areas to aggregate results over.
         args['replacement_cost'] (float): Cost to replace stormwater retention
             devices in units currency per cubic meter
+        args['target_projection_id'] (string): (optional) if a non-empty
+            string, ``id`` of a spatial input listed in ``MODEL_SPEC.inputs``
+            that defines the target projection. If this spatial input is
+            a raster, rather than a vector, it will also represent the
+            target alignment for other spatial inputs (otherwise,
+            ``target_pixelsize_id`` will set the alignment).
+        args['target_pixelsize_id'] (string): (optional) if a non-empty string,
+            ``id`` of a raster input listed in ``MODEL_SPEC`` that defines the
+            target pixel size for other spatial inputs. If
+            ``target_projection_id`` is a vector, this spatial input will also
+            represent the target alignment.
+        args['n_workers'] (int): (optional) The number of worker processes to
+            use for processing this model.  If omitted, computation will take
+            place in the current process.
 
     Returns:
         File registry dictionary mapping MODEL_SPEC output ids to absolute paths
     """
     args, file_registry, task_graph = MODEL_SPEC.setup(args)
+    args = MODEL_SPEC.preprocess_spatial_reference_args(args)
+    target_projection_path = args[args['target_projection_id']]
+    target_pixelsize_path = args[args['target_pixelsize_id']]
 
-    # get the necessary base raster info
-    source_lulc_raster_info = pygeoprocessing.get_raster_info(
-        args['lulc_path'])
-    pixel_size = source_lulc_raster_info['pixel_size']
-    # in case the input raster doesn't have square pixels, take the average
-    # all the rasters are warped to this square pixel size in the align task
-    avg_pixel_size = (abs(pixel_size[0]) + abs(pixel_size[1])) / 2
-    pixel_area = abs(pixel_size[0] * pixel_size[1])
+    target_projection_wkt = utils.get_raster_or_vector_projection(
+        target_projection_path)
 
-    lulc_nodata = source_lulc_raster_info['nodata'][0]
+    target_pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
+        target_pixelsize_path, target_projection_wkt, square_pixels=True)
+    avg_pixel_size = abs(target_pixel_size[0])
+    pixel_area = abs(target_pixel_size[0] * target_pixel_size[1])
+
+    # If AOI was provided, reproject upfront to `target_projection_id` to
+    # create a copy so we don't modify the original when doing zonal stats
+    aoi_path = args.get('aggregate_areas_path')
+    align_dependent_tasks = []
+    if aoi_path:
+        reproject_aoi_task = task_graph.add_task(
+            pygeoprocessing.reproject_vector,
+            args=(args['aggregate_areas_path'], target_projection_wkt,
+                  file_registry['aggregate']),
+            kwargs={'driver_name': 'GPKG'},
+            target_path_list=[file_registry['aggregate']],
+            task_name='reproject_aoi')
+        aoi_path = file_registry['aggregate']
+        align_dependent_tasks = [reproject_aoi_task]
+
+        # wait for AOI reprojection to finish before getting info
+        reproject_aoi_task.join()
+        aoi_info = pygeoprocessing.get_vector_info(aoi_path)
+        aoi_bbox = aoi_info["bounding_box"]
+
+        # Buffer the bounding box by the retention_radius, if provided
+        if args['retention_radius'] is not None:
+            aoi_bbox = aoi_bbox + numpy.array(
+                [-args['retention_radius'], -args['retention_radius'],
+                 args['retention_radius'], args['retention_radius']])
+        bounding_box_mode = list(aoi_bbox)
+        LOGGER.info(f"Raster alignment will use the bounding box: {bounding_box_mode}")
+    else:
+        bounding_box_mode = 'intersection'
+        LOGGER.info(f"Raster alignment will use 'intersection' mode.")
+
+    align_inputs = [
+        args['lulc_path'],
+        args['soil_group_path'],
+        args['precipitation_path']]
+
+    align_outputs = [
+        file_registry['lulc_aligned'],
+        file_registry['soil_group_aligned'],
+        file_registry['precipitation_aligned']]
+
+    if pygeoprocessing.get_gis_type(
+            target_projection_path) == pygeoprocessing.RASTER_TYPE:
+        raster_align_index = align_inputs.index(
+            target_projection_path)
+    else:
+        # fall back to aligning everything to the arg with default pixel size
+        raster_align_index = align_inputs.index(
+            target_pixelsize_path)
+
+    lulc_nodata = pygeoprocessing.get_raster_info(
+        args['lulc_path'])['nodata'][0]
     precipitation_nodata = pygeoprocessing.get_raster_info(
         args['precipitation_path'])['nodata'][0]
     soil_group_nodata = pygeoprocessing.get_raster_info(
         args['soil_group_path'])['nodata'][0]
 
     # Align all three input rasters to the same projection
-    align_inputs = [args['lulc_path'],
-                    args['soil_group_path'], args['precipitation_path']]
-    align_outputs = [
-        file_registry['lulc_aligned'],
-        file_registry['soil_group_aligned'],
-        file_registry['precipitation_aligned']]
+    LOGGER.info("Aligning raster inputs")
     align_task = task_graph.add_task(
         func=pygeoprocessing.align_and_resize_raster_stack,
         args=(
             align_inputs,
             align_outputs,
             ['near' for _ in align_inputs],
-            (avg_pixel_size, -avg_pixel_size),
-            'intersection'),
-        kwargs={'raster_align_index': 0},
+            target_pixel_size,
+            bounding_box_mode),
+        kwargs={'raster_align_index': raster_align_index,
+                'target_projection_wkt': target_projection_wkt},
         target_path_list=align_outputs,
-        task_name='align input rasters')
+        task_name='align input rasters',
+        dependent_task_list=align_dependent_tasks)
 
     # Build a lookup dictionary mapping each LULC code to its row
     # sort by the LULC codes upfront because we use the sorted list in multiple
@@ -592,7 +662,7 @@ def execute(args):
             func=pygeoprocessing.reproject_vector,
             args=(
                 args['road_centerlines_path'],
-                source_lulc_raster_info['projection_wkt'],
+                target_projection_wkt,
                 file_registry['reprojected_centerlines']),
             kwargs={'driver_name': 'GPKG'},
             target_path_list=[file_registry['reprojected_centerlines']],
@@ -888,9 +958,7 @@ def execute(args):
         _ = task_graph.add_task(
             func=aggregate_results,
             args=(
-                args['aggregate_areas_path'],
                 file_registry['aggregate'],
-                source_lulc_raster_info['projection_wkt'],
                 data_to_aggregate),
             target_path_list=[file_registry['aggregate']],
             dependent_task_list=aggregation_task_dependencies,
@@ -1078,19 +1146,13 @@ def adjust_op(ratio_array, avg_ratio_array, near_connected_lulc_array,
         ).astype(bool))
 
 
-def aggregate_results(base_aggregate_areas_path, target_vector_path, srs_wkt,
-                      aggregations):
+def aggregate_results(target_vector_path, aggregations):
     """Aggregate outputs into regions of interest.
 
     Args:
-        base_aggregate_areas_path (str): path to vector of polygon(s) to
-            aggregate over. This is the original input.
         target_vector_path (str): path to write out the results. This will be a
             copy of the base vector with added fields, reprojected to the
             target WKT and saved in geopackage format.
-        srs_wkt (str): a Well-Known Text representation of the target spatial
-            reference. The base vector is reprojected to this spatial reference
-            before aggregating the rasters over it.
         aggregations (list[tuple(str,str,str)]): list of tuples describing the
             datasets to aggregate. Each tuple has 3 items. The first is the
             path to a raster to aggregate. The second is the field name for
@@ -1100,9 +1162,8 @@ def aggregate_results(base_aggregate_areas_path, target_vector_path, srs_wkt,
     Returns:
         None
     """
-    pygeoprocessing.reproject_vector(base_aggregate_areas_path, srs_wkt,
-                                     target_vector_path, driver_name='GPKG')
-    aggregate_vector = gdal.OpenEx(target_vector_path, gdal.GA_Update)
+    aggregate_vector = gdal.OpenEx(
+        target_vector_path, gdal.OF_VECTOR | gdal.GA_Update)
     aggregate_layer = aggregate_vector.GetLayer()
 
     for raster_path, field_id, aggregation_op in aggregations:
