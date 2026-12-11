@@ -19,9 +19,9 @@ def _get_render_args(model_spec):
     img_src = 'bAse64eNcoDEdIMagE'
     mock_json = '{"property": "value"}'
     output_stats_table = '<table class="test__output-stats-table"></table>'
-    input_stats_table = '<table class="test__input-stats-table"></table>'
     stats_table_note = 'This is a test!'
     inputs_caption = ['input.tif:Input map.']
+    aligned_inputs_caption = 'These are aligned inputs!'
     outputs_caption = ['results.tif:Results map.']
     raster_group_caption = 'This is another test!'
     uhi_table = '<table class="test__uhi-table"></table>'
@@ -52,6 +52,7 @@ def _get_render_args(model_spec):
         'bldg_map_json': mock_json,
         'bldg_map_caption': vector_caption,
         'bldg_map_source_list': ['bldg.shp'],
+        'aligned_inputs_caption': aligned_inputs_caption,
         'lulc_raster_heading': 'Land Use/Land Cover Input',
         'lulc_img_src': img_src,
         'lulc_legend_html': lulc_legend_html,
@@ -67,7 +68,6 @@ def _get_render_args(model_spec):
         'biophysical_raster_caption': outputs_caption,
         'raster_group_caption': raster_group_caption,
         'output_raster_stats_table': output_stats_table,
-        'input_raster_stats_table': input_stats_table,
         'stats_table_note': stats_table_note,
         'model_spec_outputs': model_spec.outputs,
     }
@@ -86,7 +86,7 @@ class UrbanCoolingTemplateTests(unittest.TestCase):
         soup = BeautifulSoup(html, BSOUP_HTML_PARSER)
 
         sections = soup.find_all(class_='accordion-section')
-        self.assertEqual(len(sections), 10)
+        self.assertEqual(len(sections), 9)
 
         self.assertEqual(
             soup.h1.string, f'InVEST Results: {MODEL_SPEC.model_title}')
@@ -100,8 +100,8 @@ class UrbanCoolingTemplateTests(unittest.TestCase):
         soup = BeautifulSoup(html, BSOUP_HTML_PARSER)
 
         sections = soup.find_all(class_='accordion-section')
-        # 10 default sections plus 2 for building stats.
-        self.assertEqual(len(sections), 12)
+        # 9 default sections plus 2 for building stats.
+        self.assertEqual(len(sections), 11)
 
         self.assertEqual(
             soup.h1.string, f'InVEST Results: {MODEL_SPEC.model_title}')
