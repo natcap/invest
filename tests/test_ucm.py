@@ -269,7 +269,7 @@ class UCMTests(unittest.TestCase):
         expected_srs = osr.SpatialReference()
         expected_srs.ImportFromWkt(expected_wkt)
         expected_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
-            args[args['target_pixelsize_id']], expected_wkt)
+            args[args['target_pixelsize_id']], expected_wkt, args['aoi_vector_path'])
         expected_pixelsize = numpy.min(numpy.abs(expected_pixelsize))
 
         file_registry = natcap.invest.urban_cooling_model.execute(args)

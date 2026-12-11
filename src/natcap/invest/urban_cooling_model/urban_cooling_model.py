@@ -682,9 +682,8 @@ def execute(args):
     # ensure raster has square pixels by picking the smallest dimension
     target_projection_wkt = utils.get_raster_or_vector_projection(
         target_projection_path)
-    cell_size = utils.get_raster_pixel_size_in_target_proj_units(
-        target_pixelsize_path, target_projection_wkt)
-    cell_size = numpy.min(numpy.abs(cell_size))
+    target_cell_size = utils.get_raster_pixel_size_in_target_proj_units(
+        target_pixelsize_path, target_projection_wkt, args['aoi_vector_path'])
 
     # Reproject and align inputs to the intersection of the AOI, ET0 and LULC
     aligned_raster_path_list = [file_registry['lulc'], file_registry['ref_eto']]
@@ -694,7 +693,7 @@ def execute(args):
         args=(align_inputs_list,
               aligned_raster_path_list,
               ['mode', 'cubicspline'],
-              (cell_size, -cell_size),
+              target_cell_size,
               'intersection'),
         kwargs={
             'base_vector_path_list': [args['aoi_vector_path']],
@@ -797,7 +796,7 @@ def execute(args):
         task_name='Compute green area cooling effect')
 
     green_area_decay_kernel_distance = int(numpy.round(
-        args['green_area_cooling_distance'] / cell_size))
+        args['green_area_cooling_distance'] / abs(target_cell_size[0])))
     cc_park_task = task_graph.add_task(
         func=convolve_2d_by_exponential,
         args=(
@@ -835,7 +834,7 @@ def execute(args):
     # Compute Heat Mitigation (HM) index.
     #
     # convert 2 hectares to number of pixels
-    green_area_threshold = 2e4 / cell_size**2
+    green_area_threshold = 2e4 / target_cell_size[0]**2
     hm_task = task_graph.add_task(
         func=pygeoprocessing.raster_calculator,
         args=([
@@ -860,7 +859,7 @@ def execute(args):
         task_name='calculate T air nomix')
 
     decay_kernel_distance = int(numpy.round(
-        args['t_air_average_radius'] / cell_size))
+        args['t_air_average_radius'] / abs(target_cell_size[0])))
     t_air_task = task_graph.add_task(
         func=convolve_2d_by_exponential,
         args=(
