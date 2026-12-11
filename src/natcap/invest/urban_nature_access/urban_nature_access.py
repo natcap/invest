@@ -59,6 +59,8 @@ MODEL_SPEC = spec.ModelSpec(
     about=_model_description,
     validate_spatial_overlap=True,
     different_projections_ok=True,
+    default_pixelsize_id="lulc_raster_path",
+    default_projection_id="lulc_raster_path",
     aliases=("una",),
     module_name=__name__,
     input_field_order=[
@@ -71,7 +73,8 @@ MODEL_SPEC = spec.ModelSpec(
             "urban_nature_demand",
             "aggregate_by_pop_group"
         ],
-        ["search_radius_mode", "decay_function", "search_radius"]
+        ["search_radius_mode", "decay_function", "search_radius"],
+        ["target_projection_id", "target_pixelsize_id"]
     ],
     inputs=[
         spec.WORKSPACE,
@@ -90,9 +93,7 @@ MODEL_SPEC = spec.ModelSpec(
             ),
             keywords=[keywords.LULC],
             data_type=int,
-            units=None,
-            projected=True,
-            projection_units=u.meter
+            units=None
         ),
         spec.CSVInput(
             id="lulc_attribute_table",
@@ -295,7 +296,11 @@ MODEL_SPEC = spec.ModelSpec(
                 )
             ],
             index_col="pop_group"
-        )
+        ),
+        spec.TARGET_PROJECTION.model_copy(update=dict(
+            projection_units=u.meter
+        )),
+        spec.TARGET_PIXELSIZE
     ],
     outputs=[
         spec.SingleBandRasterOutput(
@@ -777,6 +782,16 @@ def execute(args):
             by population groups in the target vector.  This is implied when
             running the model with ``args['search_radius_mode'] ==
             RADIUS_OPT_POP_GROUP``
+        args['target_projection_id'] (string): (optional) ``id`` of a spatial
+            input listed in ``MODEL_SPEC.inputs`` that defines the target
+            projection.
+        args['target_pixelsize_id'] (string): (optional) ``id`` of a spatial
+            input listed in ``MODEL_SPEC.inputs`` that defines the target
+            pixel size.
+        args['n_workers'] (int): if present, indicates how many worker
+            processes should be used in parallel processing. -1 indicates
+            single process mode, 0 is single process but non-blocking mode,
+            and >= 1 is number of processes.
 
     Returns:
         File registry dictionary mapping MODEL_SPEC output ids to absolute paths
@@ -787,6 +802,9 @@ def execute(args):
 
     LOGGER.info('Starting Urban Nature Access Model')
     args, file_registry, graph = MODEL_SPEC.setup(args)
+    args = MODEL_SPEC.preprocess_spatial_reference_args(args)
+    target_projection_path = args[args['target_projection_id']]
+    target_pixelsize_path = args[args['target_pixelsize_id']]
 
     kernel_creation_functions = {
         KERNEL_LABEL_GAUSSIAN: _kernel_gaussian,
@@ -811,19 +829,23 @@ def execute(args):
     target_bounding_box = pygeoprocessing.merge_bounding_box_list(
         [lulc_raster_info['bounding_box'], pop_raster_info['bounding_box']],
         'intersection')
-
-    squared_lulc_pixel_size = _square_off_pixels(args['lulc_raster_path'])
+    target_projection_wkt = utils.get_raster_or_vector_projection(
+        target_projection_path)
+    target_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
+        target_pixelsize_path, target_projection_wkt) # TODO set admin boundaries as 3rd parameter
 
     lulc_alignment_task = graph.add_task(
-        _warp_lulc,
+        pygeoprocessing.warp_raster,
         kwargs={
-            "source_lulc_path": args['lulc_raster_path'],
-            "target_lulc_path": file_registry['aligned_lulc'],
-            "target_pixel_size": squared_lulc_pixel_size,
-            "target_bounding_box": target_bounding_box,
+            "base_raster_path": args['lulc_raster_path'],
+            "target_pixel_size": target_pixelsize,
+            "target_raster_path": file_registry['aligned_lulc'],
+            "resample_method": "near",
+            "target_bb": target_bounding_box,
+            "target_projection_wkt": target_projection_wkt
         },
         target_path_list=[file_registry['aligned_lulc']],
-        task_name='Resample LULC to have square pixels'
+        task_name='Reproject and resample LULC to have square pixels'
     )
 
     population_alignment_task = graph.add_task(
@@ -831,13 +853,13 @@ def execute(args):
         kwargs={
             'source_population_raster_path': args['population_raster_path'],
             'target_population_raster_path': file_registry['aligned_population'],
-            'target_pixel_size': squared_lulc_pixel_size,
+            'target_pixel_size': target_pixelsize,
             'target_bb': target_bounding_box,
-            'target_projection_wkt': lulc_raster_info['projection_wkt'],
+            'target_projection_wkt': target_projection_wkt,
             'working_dir': args['workspace_dir'],
         },
         target_path_list=[file_registry['aligned_population']],
-        task_name='Resample population to LULC resolution')
+        task_name='Reproject and resample population to target projection and resolution')
 
     valid_pixels_mask_task = graph.add_task(
         _create_valid_pixels_nodata_mask,
@@ -884,7 +906,7 @@ def execute(args):
         _reproject_and_identify,
         kwargs={
             'base_vector_path': args['admin_boundaries_vector_path'],
-            'target_projection_wkt': lulc_raster_info['projection_wkt'],
+            'target_projection_wkt': target_projection_wkt,
             'target_path': file_registry['reprojected_admin_boundaries'],
             'driver_name': 'GPKG',
             # Making the layer name be what we want the final output to be
@@ -1016,7 +1038,7 @@ def execute(args):
 
     for search_radius_m in search_radii:
         search_radius_in_pixels = abs(
-            search_radius_m / squared_lulc_pixel_size[0])
+            search_radius_m / target_pixelsize[0])
 
         if args['decay_function'] == KERNEL_LABEL_DICHOTOMY:
             kernel_func = pygeoprocessing.kernels.dichotomous_kernel
@@ -1840,8 +1862,10 @@ def _reclassify_urban_nature_area(
     Returns:
         ``None``
     """
-    squared_pixel_area = abs(
-        numpy.multiply(*_square_off_pixels(lulc_raster_path)))
+    lulc_raster_info = pygeoprocessing.get_raster_info(lulc_raster_path)
+    # lulc_raster_path should be the aligned and masked LULC raster, which has
+    # the same pixel size as the target pixel size, which is square
+    pixel_area = abs(numpy.multiply(*lulc_raster_info['pixel_size']))
 
     if only_these_urban_nature_codes:
         valid_urban_nature_codes = set(only_these_urban_nature_codes)
@@ -1855,11 +1879,10 @@ def _reclassify_urban_nature_area(
         urban_nature_proportion = row.urban_nature
         urban_nature_area = 0
         if lucode in valid_urban_nature_codes:
-            urban_nature_area = squared_pixel_area * urban_nature_proportion
+            urban_nature_area = pixel_area * urban_nature_proportion
         urban_nature_area_map[lucode] = urban_nature_area
 
-    lulc_raster_nodata = pygeoprocessing.get_raster_info(
-        lulc_raster_path)['nodata'][0]
+    lulc_raster_nodata = lulc_raster_info['nodata'][0]
     if lulc_raster_nodata is not None:
         urban_nature_area_map[lulc_raster_nodata] = FLOAT32_NODATA
 
@@ -2278,36 +2301,6 @@ def _convolve_and_set_lower_bound(
     target_raster = None
 
 
-def _square_off_pixels(raster_path):
-    """Create square pixels from the provided raster.
-
-    The pixel dimensions produced will respect the sign of the original pixel
-    dimensions and will be the mean of the absolute source pixel dimensions.
-
-    Args:
-        raster_path (string): The path to a raster on disk.
-
-    Returns:
-        A 2-tuple of ``(pixel_width, pixel_height)``, in projected units.
-    """
-    raster_info = pygeoprocessing.get_raster_info(raster_path)
-    pixel_width, pixel_height = raster_info['pixel_size']
-
-    if abs(pixel_width) == abs(pixel_height):
-        return (pixel_width, pixel_height)
-
-    pixel_tuple = ()
-    average_absolute_size = (abs(pixel_width) + abs(pixel_height)) / 2
-    for pixel_dimension_size in (pixel_width, pixel_height):
-        # This loop allows either or both pixel dimension(s) to be negative
-        sign_factor = 1
-        if pixel_dimension_size < 0:
-            sign_factor = -1
-
-        pixel_tuple += (average_absolute_size * sign_factor,)
-
-    return pixel_tuple
-
 
 def _kernel_power(distance, max_distance, beta):
     """Create a power kernel with user-defined beta.
@@ -2402,40 +2395,6 @@ def _create_valid_pixels_nodata_mask(raster_list, target_mask_path):
     pygeoprocessing.raster_calculator(
         [(path, 1) for path in raster_list],
         _create_mask, target_mask_path, gdal.GDT_Byte, nodata_target=255)
-
-
-def _warp_lulc(source_lulc_path, target_lulc_path, target_pixel_size,
-               target_bounding_box):
-    """Warp a LULC raster and set a nodata if needed.
-
-    Args:
-        source_lulc_path (str): The path to a source LULC raster.
-        target_lulc_path (str): The path to the new LULC raster.
-        target_pixel_size (tuple): A 2-tuple of the target pixel size.
-        target_bounding_box (tuple): A 4-tuple of the target bounding box.
-
-    Returns:
-        ``None``.
-    """
-    source_raster_info = pygeoprocessing.get_raster_info(source_lulc_path)
-    target_nodata = source_raster_info['nodata'][0]
-
-    pygeoprocessing.warp_raster(
-        source_lulc_path, target_pixel_size, target_lulc_path,
-        'near', target_bb=target_bounding_box,
-        target_projection_wkt=source_raster_info['projection_wkt'])
-
-    # if there is no defined nodata, set a default value
-    if target_nodata is None:
-        # Guarantee that our nodata cannot be represented by the datatype -
-        # select a nodata value that's out of range.
-        target_nodata = pygeoprocessing.choose_nodata(
-            source_raster_info['numpy_type']) + 1
-        raster = gdal.OpenEx(target_lulc_path, gdal.GA_Update)
-        band = raster.GetRasterBand(1)
-        band.SetNoDataValue(target_nodata)
-        band = None
-        raster = None
 
 
 def _mask_raster(source_raster_path, mask_raster_path, target_raster_path):
