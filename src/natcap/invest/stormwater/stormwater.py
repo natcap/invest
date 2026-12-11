@@ -175,12 +175,12 @@ MODEL_SPEC = spec.ModelSpec(
         spec.AOI.model_copy(update=dict(
             id="aggregate_areas_path",
             about=gettext(
-                "Areas over which to aggregate results (typically watersheds or"
-                " sewersheds). The aggregated data are: average retention ratio and total"
-                " retention volume; average percolation ratio and total percolation"
-                " volume if percolation data was provided; total retention value if"
-                " replacement cost was provided; and total avoided pollutant load for"
-                " each pollutant provided."
+                "Areas over which to run the model and aggregate results (typically"
+                " watersheds or sewersheds). The aggregated data are: average retention"
+                " ratio and total retention volume; average percolation ratio and"
+                " total percolation volume if percolation data was provided; total"
+                " retention value if replacement cost was provided; and total avoided"
+                " pollutant load for each pollutant provided."
             ),
             required=False
         )),
