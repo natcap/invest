@@ -805,7 +805,7 @@ def execute(args):
         raster_align_index = base_raster_path_list.index(
             target_pixelsize_path)
     target_pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
-        target_pixelsize_path, target_projection_wkt)
+        target_pixelsize_path, target_projection_wkt, args["watersheds_path"])
     base_vector_path_list = [file_registry['watershed_results_wyield']]
 
     align_raster_stack_task = graph.add_task(
