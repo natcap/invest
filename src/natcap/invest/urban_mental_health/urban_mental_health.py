@@ -691,7 +691,7 @@ def execute(args):
     target_spatial_wkt = utils.get_raster_or_vector_projection(
         target_projection_path)
     pixel_size = _get_raster_pixel_size_in_meters(
-        target_pixelsize_path, target_spatial_wkt)
+        target_pixelsize_path, target_spatial_wkt, args['aoi_path'])
 
     pixel_radius = int(round(args['search_radius']/pixel_size[0]))
     LOGGER.info(f"Search radius {args['search_radius']} results in "
@@ -1022,7 +1022,7 @@ def execute(args):
     return file_registry.registry
 
 
-def _get_raster_pixel_size_in_meters(raster_path, target_spatial_wkt):
+def _get_raster_pixel_size_in_meters(raster_path, target_spatial_wkt, aoi_path):
     """Get square pixel size of raster in meters.
 
     This is necessary because we do not want to force users to initially
@@ -1035,6 +1035,8 @@ def _get_raster_pixel_size_in_meters(raster_path, target_spatial_wkt):
             which may or may not be projected in meters.
         target_spatial_wkt (str): The WKT string for a projected CRS
             using meter units.
+        aoi_path (str): Path to AOI which will set the center location at which
+            raster pixel size warping calculation should occur.
 
     Returns:
         tuple[float, float]: (pixel_width_m, pixel_height_m), which will be
@@ -1057,7 +1059,7 @@ def _get_raster_pixel_size_in_meters(raster_path, target_spatial_wkt):
             f"Current projection: {target_spatial_wkt}")
 
     transformed_pixel_dims = utils.get_raster_pixel_size_in_target_proj_units(
-        raster_path, target_spatial_wkt, square_pixels=True)
+        raster_path, target_spatial_wkt, aoi_path)
     LOGGER.info("Outputs will use transformed pixel size "
                 f"{transformed_pixel_dims} as target in for resampled rasters")
     return transformed_pixel_dims

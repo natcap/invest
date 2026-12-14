@@ -805,7 +805,7 @@ def execute(args):
         task_name='create target vector by reprojecting watersheds')
 
     target_pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
-        target_pixelsize_path, target_projection_wkt)
+        target_pixelsize_path, target_projection_wkt, args['watersheds_path'])
 
     base_raster_list = [
         args['dem_path'], args['lulc_path'], args['runoff_proxy_path']]
