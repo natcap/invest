@@ -68,9 +68,11 @@ Unreleased Changes
 
 General
 =======
-* Some models now allow users to select which raster or vector
-  input defines the output pixel size and projection.
-  (`#2267 <https://github.com/natcap/invest/issues/2267>`_)
+* Some models now allow users to select which raster or vector input
+  defines the target pixel size and projection. For models with a Target
+  Pixel Size input, rasters will be resampled to a common square pixel size.
+  (`#2267 <https://github.com/natcap/invest/issues/2267>`_),
+  (`#2828 <https://github.com/natcap/invest/issues/2828>`_)
 * Additional data attributes (projection requirements and whether an input
   has the default target projection or pixel size) will now automatically
   be added to spatial inputs listed in the Data Needs sections of the User's
@@ -100,6 +102,9 @@ Annual Water Yield
   pixel size, respectively, for the model outputs. If not specified, the
   model will use the projection and pixel size of the LULC raster.
   (`#2267 <https://github.com/natcap/invest/issues/2267>`_)
+* Raster inputs are now resampled to a (common) square pixel size, rather
+  than allowing rectangular pixels.
+  (`#2828 <https://github.com/natcap/invest/issues/2828>`_)
 
 Carbon Storage and Sequestration
 ================================
@@ -109,6 +114,9 @@ Carbon Storage and Sequestration
   (`#2757 <https://github.com/natcap/invest/issues/2757>`_)
 * The model now has an optional AOI input that can be used to clip and mask the
   input raster(s). (`#2837 <https://github.com/natcap/invest/issues/2837>`_)
+* Raster inputs are now resampled to a (common) square pixel size, rather
+  than allowing rectangular pixels.
+  (`#2828 <https://github.com/natcap/invest/issues/2828>`_)
 
 Coastal Vulnerability
 =====================
@@ -124,6 +132,9 @@ DelineateIt
   (`#2757 <https://github.com/natcap/invest/issues/2757>`_)
 * DelineateIt now has an optional AOI input that can be used to clip the
   DEM. (`#2760 <https://github.com/natcap/invest/issues/2760>`_)
+* The DEM will be resampled to have square pixels if it does not have the
+  same projection as the Target Projection input.
+  (`#2828 <https://github.com/natcap/invest/issues/2828>`_)
 
 NDR
 ===
@@ -136,6 +147,9 @@ NDR
 * Fixed a bug where non-meter projection units were incorrectly permitted.
   The new Target Projection input now addresses this, requiring units in
   meters. (`#2783 <https://github.com/natcap/invest/issues/2783>`_)
+* Raster inputs are now resampled to a (common) square pixel size, rather
+  than allowing rectangular pixels.
+  (`#2828 <https://github.com/natcap/invest/issues/2828>`_)
 
 SDR
 ===
@@ -146,6 +160,9 @@ SDR
 * Fixed a bug where non-meter projection units were incorrectly permitted.
   The new Target Projection input now addresses this, requiring units in
   meters. (`#2783 <https://github.com/natcap/invest/issues/2783>`_)
+* Square pixel size used to resample raster inputs is now calculated
+  as the mean, rather than the minimum, of pixel width and height.
+  (`#2828 <https://github.com/natcap/invest/issues/2828>`_)
 
 Seasonal Water Yield
 ====================
@@ -157,6 +174,9 @@ Seasonal Water Yield
   and inputs were not reprojected. Raster inputs are now reprojected to
   match the Target Projection source, which must be projected in meters.
   (`#2795 <https://github.com/natcap/invest/issues/2795>`_)
+* Raster inputs are now resampled to a (common) square pixel size, rather
+  than allowing rectangular pixels.
+  (`#2828 <https://github.com/natcap/invest/issues/2828>`_)
 
 Urban Cooling
 =============
@@ -164,6 +184,9 @@ Urban Cooling
   pixel size, respectively, for the model outputs. If not specified, the
   model will use the projection and pixel size of the LULC raster.
   (`#2757 <https://github.com/natcap/invest/issues/2757>`_)
+* Square pixel size used to resample raster inputs is now calculated
+  as the mean, rather than the minimum, of pixel width and height.
+  (`#2828 <https://github.com/natcap/invest/issues/2828>`_)
 
 Urban Flood Risk
 ================
@@ -171,6 +194,9 @@ Urban Flood Risk
   pixel size, respectively, for the model outputs. If not specified, the
   model will use the projection and pixel size of the LULC raster.
   (`#2757 <https://github.com/natcap/invest/issues/2757>`_)
+* Raster inputs are now resampled to a (common) square pixel size, rather
+  than allowing rectangular pixels.
+  (`#2828 <https://github.com/natcap/invest/issues/2828>`_)
 
 Urban Mental Health
 ===================
