@@ -543,7 +543,8 @@ def execute(args):
         target_projection_path)
 
     target_pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
-        target_pixelsize_path, target_projection_wkt, square_pixels=True)
+        target_pixelsize_path, target_projection_wkt,
+        args.get('aggregate_areas_path'))
     avg_pixel_size = abs(target_pixel_size[0])
     pixel_area = abs(target_pixel_size[0] * target_pixel_size[1])
 
