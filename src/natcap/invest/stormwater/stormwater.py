@@ -44,7 +44,7 @@ MODEL_SPEC = spec.ModelSpec(
         spec.WORKSPACE,
         spec.SUFFIX,
         spec.N_WORKERS,
-        spec.LULC.model_copy(update=dict(projected=True)),
+        spec.LULC,
         spec.SOIL_GROUP,
         spec.SingleBandRasterInput(
             id="precipitation_path",
@@ -545,7 +545,6 @@ def execute(args):
     target_pixel_size = utils.get_raster_pixel_size_in_target_proj_units(
         target_pixelsize_path, target_projection_wkt,
         args.get('aggregate_areas_path'))
-    avg_pixel_size = abs(target_pixel_size[0])
     pixel_area = abs(target_pixel_size[0] * target_pixel_size[1])
 
     # If AOI was provided, reproject upfront to `target_projection_id` to
@@ -574,10 +573,9 @@ def execute(args):
                 [-args['retention_radius'], -args['retention_radius'],
                  args['retention_radius'], args['retention_radius']])
         bounding_box_mode = list(aoi_bbox)
-        LOGGER.info(f"Raster alignment will use the bounding box: {bounding_box_mode}")
     else:
         bounding_box_mode = 'intersection'
-        LOGGER.info(f"Raster alignment will use 'intersection' mode.")
+    LOGGER.info(f"Raster alignment will use bounding box mode: {bounding_box_mode}")
 
     align_inputs = [
         args['lulc_path'],
@@ -659,6 +657,8 @@ def execute(args):
 
     # (Optional) adjust stormwater retention ratio using roads
     if args['adjust_retention_ratios']:
+        retention_radius_in_pixels = args['retention_radius'] / abs(target_pixel_size[0])
+
         reproject_roads_task = task_graph.add_task(
             func=pygeoprocessing.reproject_vector,
             args=(
@@ -708,7 +708,7 @@ def execute(args):
             func=is_near,
             args=(
                 file_registry['rasterized_centerlines'],
-                args['retention_radius'] / avg_pixel_size,  # convert the radius to pixels
+                retention_radius_in_pixels,
                 file_registry['road_distance'],
                 file_registry['near_road']),
             target_path_list=[
@@ -738,7 +738,7 @@ def execute(args):
             func=is_near,
             args=(
                 file_registry['is_connected_lulc'],
-                args['retention_radius'] / avg_pixel_size,  # convert the radius to pixels
+                retention_radius_in_pixels,
                 file_registry['connected_lulc_distance'],
                 file_registry['near_connected_lulc']),
             target_path_list=[
@@ -1152,8 +1152,7 @@ def aggregate_results(target_vector_path, aggregations):
 
     Args:
         target_vector_path (str): path to write out the results. This will be a
-            copy of the base vector with added fields, reprojected to the
-            target WKT and saved in geopackage format.
+            copy of the (reprojected) base vector with added fields.
         aggregations (list[tuple(str,str,str)]): list of tuples describing the
             datasets to aggregate. Each tuple has 3 items. The first is the
             path to a raster to aggregate. The second is the field name for
