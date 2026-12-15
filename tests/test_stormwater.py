@@ -14,6 +14,7 @@ from pygeoprocessing.geoprocessing_core import (
     DEFAULT_GTIFF_CREATION_TUPLE_OPTIONS as opts_tuple)
 
 from .utils import assert_complete_execute
+from natcap.invest import utils
 
 gdal.UseExceptions()
 TEST_DATA = os.path.join(os.path.dirname(
@@ -509,6 +510,57 @@ class StormwaterTests(unittest.TestCase):
             for key, val in expected_feature_fields[feature_id].items():
                 field_value = feature.GetField(key)
                 numpy.testing.assert_allclose(field_value, val, rtol=1e-6)
+
+    def test_output_projection_if_different_target_projection(self):
+        """Stormwater: test outputs have target projection if non-default target."""
+        from natcap.invest import stormwater
+        (biophysical_table,
+         biophysical_table_path,
+         lulc_array,
+         lulc_path,
+         soil_group_array,
+         soil_group_path,
+         precipitation_array,
+         precipitation_path,
+         retention_cost,
+         pixel_area) = self.basic_setup(self.workspace_dir, pe=True)
+
+        args = {
+            'workspace_dir': self.workspace_dir,
+            'lulc_path': lulc_path,
+            'soil_group_path': soil_group_path,
+            'precipitation_path': precipitation_path,
+            'biophysical_table': biophysical_table_path,
+            'adjust_retention_ratios': False,
+            'retention_radius': None,
+            'road_centerlines_path': None,
+            'aggregate_areas_path': os.path.join(TEST_DATA, 'aoi.gpkg'),
+            'replacement_cost': retention_cost
+        }
+
+        srs = osr.SpatialReference()
+        srs.ImportFromEPSG(32730)
+        projection_wkt = srs.ExportToWkt()
+        reprojected_aoi_path = os.path.join(
+            self.workspace_dir, 'aoi_reprojected.shp')
+        pygeoprocessing.reproject_vector(
+            args['aggregate_areas_path'], projection_wkt,
+            reprojected_aoi_path)
+        args['aggregate_areas_path'] = reprojected_aoi_path
+        args['target_projection_id'] = 'aggregate_areas_path'
+
+        file_registry = stormwater.execute(args)
+
+        output_aoi_wkt = utils.get_raster_or_vector_projection(
+                file_registry['aggregate'])
+        output_aoi_srs = osr.SpatialReference()
+        output_aoi_srs.ImportFromWkt(output_aoi_wkt)
+        self.assertTrue(output_aoi_srs.IsSame(srs))
+        retention_ratio_wkt = utils.get_raster_or_vector_projection(
+                file_registry['retention_ratio'])
+        retention_ratio_srs = osr.SpatialReference()
+        retention_ratio_srs.ImportFromWkt(retention_ratio_wkt)
+        self.assertTrue(retention_ratio_srs.IsSame(srs))
 
     def test_lookup_ratios(self):
         """Stormwater: test lookup_ratios function."""
