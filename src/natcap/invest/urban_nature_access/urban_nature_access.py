@@ -61,6 +61,7 @@ MODEL_SPEC = spec.ModelSpec(
     different_projections_ok=True,
     default_pixelsize_id="lulc_raster_path",
     default_projection_id="lulc_raster_path",
+    aoi_input_id="admin_boundaries_vector_path",
     aliases=("una",),
     module_name=__name__,
     input_field_order=[
@@ -88,8 +89,7 @@ MODEL_SPEC = spec.ModelSpec(
                 " unique integer code. All values in this raster must have corresponding"
                 " entries in the LULC attribute table. For this model in particular, the"
                 " urban nature types are of importance.  Non-nature types are not"
-                " required to be uniquely identified. All outputs will be produced at the"
-                " resolution of this raster."
+                " required to be uniquely identified."
             ),
             keywords=[keywords.LULC],
             data_type=int,
@@ -820,19 +820,82 @@ def execute(args):
 
     LOGGER.info(f'Using decay function {args["decay_function"]}')
 
+    target_projection_wkt = utils.get_raster_or_vector_projection(
+        target_projection_path)
+    target_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
+        target_pixelsize_path, target_projection_wkt,
+        args['admin_boundaries_vector_path'])
+
+    aoi_reprojection_task = graph.add_task(
+        _reproject_and_identify,
+        kwargs={
+            'base_vector_path': args['admin_boundaries_vector_path'],
+            'target_projection_wkt': target_projection_wkt,
+            'target_path': file_registry['reprojected_admin_boundaries'],
+            'driver_name': 'GPKG',
+            # Making the layer name be what we want the final output to be
+            # called.  Preemptively removing dashes - Arc doesn't like it.
+            'target_layer_name': os.path.splitext(
+                os.path.basename(
+                    file_registry['admin_boundaries']))[0].replace('-', '_'),
+            'id_fieldname': ID_FIELDNAME,
+        },
+        task_name='Reproject admin units',
+        target_path_list=[file_registry['reprojected_admin_boundaries']],
+        dependent_task_list=[]
+    )
+
+    attr_table = MODEL_SPEC.get_input(
+        'lulc_attribute_table').get_validated_dataframe(
+        args['lulc_attribute_table'], args=args)
+    kernel_tasks = {}  # search_radius, kernel task
+
+    if args['search_radius_mode'] == RADIUS_OPT_UNIFORM:
+        search_radii = set([args['search_radius']])
+    elif args['search_radius_mode'] == RADIUS_OPT_URBAN_NATURE:
+        urban_nature_attrs = attr_table[attr_table['urban_nature'] > 0]
+        try:
+            search_radii = set(urban_nature_attrs['search_radius_m'].unique())
+        except KeyError as missing_key:
+            raise ValueError(
+                f"The column {str(missing_key)} is missing from the LULC "
+                f"attribute table {args['lulc_attribute_table']}")
+        # Build an iterable of plain tuples: (lucode, search_radius_m)
+        lucode_to_search_radii = list(
+            urban_nature_attrs[['search_radius_m']].itertuples(name=None))
+    elif args['search_radius_mode'] == RADIUS_OPT_POP_GROUP:
+        pop_group_table = MODEL_SPEC.get_input(
+            'population_group_radii_table').get_validated_dataframe(
+            args['population_group_radii_table'])
+        search_radii = set(pop_group_table['search_radius_m'].unique())
+        # Build a dict of {pop_group: search_radius_m}
+        search_radii_by_pop_group = pop_group_table['search_radius_m'].to_dict()
+    else:
+        valid_options = ', '.join(
+            MODEL_SPEC.get_input('search_radius_mode').options.keys())
+        raise ValueError(
+            "Invalid search radius mode provided: "
+            f"{args['search_radius_mode']}; must be one of {valid_options}")
+
     # Align the population and LULC rasters to the intersection of their
-    # bounding boxes.
+    # bounding boxes and the bounding box of the AOI expanded by the
+    # (maximum) search radius.
     lulc_raster_info = pygeoprocessing.get_raster_info(
         args['lulc_raster_path'])
     pop_raster_info = pygeoprocessing.get_raster_info(
         args['population_raster_path'])
+    target_bbox_list = [pygeoprocessing.transform_bounding_box(
+        info['bounding_box'], info['projection_wkt'], target_projection_wkt)
+        for info in [pop_raster_info, lulc_raster_info]]
+
+    radius = max(search_radii)
+    reproj_aoi_vector_bbox = pygeoprocessing.get_vector_info(
+        file_registry['reprojected_admin_boundaries'])['bounding_box']
+    target_bbox_list.append(reproj_aoi_vector_bbox + numpy.array(
+        [-radius, -radius, radius, radius]))
+
     target_bounding_box = pygeoprocessing.merge_bounding_box_list(
-        [lulc_raster_info['bounding_box'], pop_raster_info['bounding_box']],
-        'intersection')
-    target_projection_wkt = utils.get_raster_or_vector_projection(
-        target_projection_path)
-    target_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
-        target_pixelsize_path, target_projection_wkt) # TODO set admin boundaries as 3rd parameter
+        target_bbox_list, 'intersection')
 
     lulc_alignment_task = graph.add_task(
         pygeoprocessing.warp_raster,
@@ -845,7 +908,7 @@ def execute(args):
             "target_projection_wkt": target_projection_wkt
         },
         target_path_list=[file_registry['aligned_lulc']],
-        task_name='Reproject and resample LULC to have square pixels'
+        task_name='Reproject and resample LULC'
     )
 
     population_alignment_task = graph.add_task(
@@ -900,25 +963,6 @@ def execute(args):
         target_path_list=[file_registry['masked_lulc']],
         dependent_task_list=[
             lulc_alignment_task, valid_pixels_mask_task]
-    )
-
-    aoi_reprojection_task = graph.add_task(
-        _reproject_and_identify,
-        kwargs={
-            'base_vector_path': args['admin_boundaries_vector_path'],
-            'target_projection_wkt': target_projection_wkt,
-            'target_path': file_registry['reprojected_admin_boundaries'],
-            'driver_name': 'GPKG',
-            # Making the layer name be what we want the final output to be
-            # called.  Preemptively removing dashes - Arc doesn't like it.
-            'target_layer_name': os.path.splitext(
-                os.path.basename(
-                    file_registry['admin_boundaries']))[0].replace('-', '_'),
-            'id_fieldname': ID_FIELDNAME,
-        },
-        task_name='Reproject admin units',
-        target_path_list=[file_registry['reprojected_admin_boundaries']],
-        dependent_task_list=[]
     )
 
     # This _could_ be a raster_calculator operation, but the math is so simple
@@ -1003,38 +1047,6 @@ def execute(args):
                 dependent_task_list=[
                     aoi_reprojection_task, lulc_mask_task]
             )
-
-    attr_table = MODEL_SPEC.get_input(
-        'lulc_attribute_table').get_validated_dataframe(
-        args['lulc_attribute_table'], args=args)
-    kernel_tasks = {}  # search_radius, kernel task
-
-    if args['search_radius_mode'] == RADIUS_OPT_UNIFORM:
-        search_radii = set([args['search_radius']])
-    elif args['search_radius_mode'] == RADIUS_OPT_URBAN_NATURE:
-        urban_nature_attrs = attr_table[attr_table['urban_nature'] > 0]
-        try:
-            search_radii = set(urban_nature_attrs['search_radius_m'].unique())
-        except KeyError as missing_key:
-            raise ValueError(
-                f"The column {str(missing_key)} is missing from the LULC "
-                f"attribute table {args['lulc_attribute_table']}")
-        # Build an iterable of plain tuples: (lucode, search_radius_m)
-        lucode_to_search_radii = list(
-            urban_nature_attrs[['search_radius_m']].itertuples(name=None))
-    elif args['search_radius_mode'] == RADIUS_OPT_POP_GROUP:
-        pop_group_table = MODEL_SPEC.get_input(
-            'population_group_radii_table').get_validated_dataframe(
-            args['population_group_radii_table'])
-        search_radii = set(pop_group_table['search_radius_m'].unique())
-        # Build a dict of {pop_group: search_radius_m}
-        search_radii_by_pop_group = pop_group_table['search_radius_m'].to_dict()
-    else:
-        valid_options = ', '.join(
-            MODEL_SPEC.get_input('search_radius_mode').options.keys())
-        raise ValueError(
-            "Invalid search radius mode provided: "
-            f"{args['search_radius_mode']}; must be one of {valid_options}")
 
     for search_radius_m in search_radii:
         search_radius_in_pixels = abs(
