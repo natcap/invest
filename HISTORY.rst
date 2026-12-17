@@ -209,6 +209,15 @@ Urban Mental Health
   size transformed into the target projection, instead of only converting if
   the target pixel size was not already projected in meters.
 
+Urban Nature Access
+===================
+* A user may now select which model inputs define the target projection and
+  pixel size, respectively, for the model outputs. If not specified, the
+  model will use the projection and pixel size of the LULC raster. In
+  addition, the Administrative Boundaries input's bounding box (buffered
+  by the search radius) will be used to constrain the processing extent.
+  (`#2877 <https://github.com/natcap/invest/issues/2877>`_)
+
 Urban Stormwater Retention
 ==========================
 * A user may now select which model inputs define the target projection and
