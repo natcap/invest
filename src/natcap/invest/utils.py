@@ -894,7 +894,8 @@ def format_args_dict(args_dict, model_id):
 
 def resample_population_raster(
         source_population_raster_path, target_population_raster_path,
-        target_pixel_size, target_bb, target_projection_wkt, working_dir):
+        target_pixel_size, target_bb, target_projection_wkt,
+        working_dir, target_nodata=None):
     """Resample a population raster without losing or gaining people.
 
     Population rasters are an interesting special case where the data are
@@ -928,6 +929,9 @@ def resample_population_raster(
             subdirectory will be generated within this location to store
             temporary files, which is automatically removed upon successful
             completion of the function.
+        target_nodata (number): (optional) Nodata value to use for the output
+            raster. If not provided, a suitable nodata value will be chosen
+            based on the raster's data type.
 
     Returns:
         ``None``
@@ -961,6 +965,7 @@ def resample_population_raster(
     pygeoprocessing.raster_map(
         rasters=[source_population_raster_path],
         op=_convert_population_to_density,
+        target_nodata=target_nodata,
         target_path=density_raster_path,
         target_dtype=numpy.float32)
 
@@ -1002,6 +1007,7 @@ def resample_population_raster(
     pygeoprocessing.raster_map(
         op=_convert_density_to_population,
         rasters=[warped_density_path],
+        target_nodata=target_nodata,
         target_path=target_population_raster_path)
 
     shutil.rmtree(tmp_working_dir, ignore_errors=True)
