@@ -17,6 +17,7 @@ from osgeo import ogr
 from osgeo import osr
 
 from .utils import assert_complete_execute
+from natcap.invest import utils
 
 
 gdal.UseExceptions()
@@ -787,24 +788,6 @@ class UNATests(unittest.TestCase):
             [polygon_1, polygon_2, polygon_3], vector_path, wkt, 'GeoJSON')
         self.assertTrue(urban_nature_access._geometries_overlap(vector_path))
 
-    def test_square_pixels(self):
-        """UNA: Assert we can make square pixels as expected."""
-        from natcap.invest.urban_nature_access import urban_nature_access
-
-        raster_path = os.path.join(self.workspace_dir, 'raster.tif')
-        nodata = 255
-        for (pixel_size, expected_pixel_size) in (
-                ((10, -10), (10, -10)),
-                ((-10, 10), (-10, 10)),
-                ((5, -10), (7.5, -7.5)),
-                ((-5, -10), (-7.5, -7.5))):
-            pygeoprocessing.numpy_array_to_raster(
-                numpy.ones((10, 10), dtype=numpy.uint8), nodata, pixel_size,
-                _DEFAULT_ORIGIN, _DEFAULT_SRS.ExportToWkt(), raster_path)
-            computed_pixel_size = (
-                urban_nature_access._square_off_pixels(raster_path))
-            self.assertEqual(computed_pixel_size, expected_pixel_size)
-
     def test_weighted_sum(self):
         """UNA: Assert weighted sum is correct."""
         from natcap.invest.urban_nature_access import urban_nature_access
@@ -1012,3 +995,101 @@ class UNATests(unittest.TestCase):
         warnings = urban_nature_access.validate(args)
         self.assertEqual(warnings, [(['search_radius'],
                                      validation_messages.MISSING_VALUE)])
+
+    def test_core_model_with_nondefault_target_projection_pixelsize(self):
+        """UNA: Run model with different target projection and pixelsize."""
+        from natcap.invest.urban_nature_access import urban_nature_access
+
+        args = _build_model_args(self.workspace_dir)
+        args['search_radius_mode'] = urban_nature_access.RADIUS_OPT_UNIFORM
+        args['search_radius'] = 1
+        args['target_projection_id'] = 'admin_boundaries_vector_path'
+        args['target_pixelsize_id'] = 'population_raster_path'
+
+        # reproject lulc raster and AOI
+        reproj_lulc_path = os.path.join(self.workspace_dir, 'lulc_4326.tif')
+        target_srs = osr.SpatialReference()
+        target_srs.ImportFromEPSG(4326)
+        pygeoprocessing.warp_raster(
+            args['lulc_raster_path'], (0.000123, -0.00081), reproj_lulc_path,
+            'near', target_projection_wkt=target_srs.ExportToWkt())
+        args['lulc_raster_path'] = reproj_lulc_path
+
+        aoi_srs = osr.SpatialReference()
+        aoi_srs.ImportFromEPSG(5070)
+        reproj_admin_bounds_path = os.path.join(self.workspace_dir, "reproj.geojson")
+        pygeoprocessing.reproject_vector(
+            args['admin_boundaries_vector_path'], aoi_srs.ExportToWkt(),
+            reproj_admin_bounds_path, driver_name="GeoJSON")
+        args['admin_boundaries_vector_path'] = reproj_admin_bounds_path
+
+        execute_kwargs = {
+            'generate_report': bool(urban_nature_access.MODEL_SPEC.reporter),
+            'save_file_registry': True
+        }
+        urban_nature_access.MODEL_SPEC.execute(args, **execute_kwargs)
+        assert_complete_execute(
+            args, urban_nature_access.MODEL_SPEC, **execute_kwargs)
+
+        demand_output = os.path.join(
+            args['workspace_dir'], 'output',
+            f"urban_nature_demand_{args['results_suffix']}.tif")
+        output_info = pygeoprocessing.get_raster_info(demand_output)
+        output_srs = osr.SpatialReference()
+        output_srs.ImportFromWkt(output_info['projection_wkt'])
+        expected_pixelsize = utils.get_raster_pixel_size_in_target_proj_units(
+            args[args['target_pixelsize_id']], aoi_srs.ExportToWkt(),
+            args['admin_boundaries_vector_path'])
+        self.assertEqual(expected_pixelsize, output_info['pixel_size'])
+        self.assertTrue(aoi_srs.IsSame(output_srs))
+
+
+        # Check that we're getting the appropriate summary values in the
+        # admin units vector.
+        layer_name = f"admin_boundaries_{args['results_suffix']}"
+        admin_vector_path = os.path.join(
+            args['workspace_dir'], 'output', f"{layer_name}.gpkg")
+        admin_vector = gdal.OpenEx(admin_vector_path)
+        admin_layer = admin_vector.GetLayer(layer_name)
+
+        # Core model test expected field values for comparison:
+        # expected_values = {
+        #     'SUP_DEMadm_cap': -17.9078,
+        #     'Pund_adm': 3991.827148,
+        #     'Povr_adm': 1084.172852,
+        #     urban_nature_access.ID_FIELDNAME: 0,
+        # }
+        expected_values = {
+            'SUP_DEMadm_cap': -19.614126,
+            'Pund_adm': 2585.310059,
+            'Povr_adm': 2315.189941,
+            urban_nature_access.ID_FIELDNAME: 0,
+        }
+        admin_feature = admin_layer.GetFeature(1)
+        self.assertEqual(
+            expected_values.keys(),
+            admin_feature.items().keys()
+        )
+        for fieldname, expected_value in expected_values.items():
+            numpy.testing.assert_allclose(
+                admin_feature.GetField(fieldname), expected_value)
+
+        # The sum of the under-and-oversupplied populations should be equal
+        # to the total population count, after the population raster has been
+        # aligned and masked (i.e., pixels where LULC or pop raster are
+        # nodata set to nodata).
+        processed_pop_path = os.path.join(
+            args['workspace_dir'], "intermediate", "masked_population_suffix.tif")
+        print(os.path.exists(processed_pop_path))
+        processed_population_array = pygeoprocessing.raster_to_numpy_array(
+            processed_pop_path)
+        processed_nodata = pygeoprocessing.get_raster_info(processed_pop_path)['nodata'][0]
+        processed_population_array[
+            numpy.isclose(processed_population_array, processed_nodata)] = 0
+
+        numpy.testing.assert_allclose(
+            (expected_values['Pund_adm'] + expected_values['Povr_adm']),
+            processed_population_array.sum())
+
+        admin_vector = None
+        admin_layer = None

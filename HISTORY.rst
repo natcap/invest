@@ -88,6 +88,10 @@ General
   (`#2849 <https://github.com/natcap/invest/issues/2849>`_)
 * Deprecated ``natcap.invest.reports.raster_utils.raster_inputs_summary()``.
   (`#2849 <https://github.com/natcap/invest/issues/2849>`_)
+* Added a ``target_nodata`` parameter to ``utils.resample_population_raster``,
+  allowing users to define a custom output NoData value instead of defaulting
+  to the maximum Float32 value.
+  (`#2892 <https://github.com/natcap/invest/issues/2892>`_)
 
 Workbench
 =========
@@ -208,6 +212,17 @@ Urban Mental Health
 * ``_get_raster_pixel_size_in_meters`` now always returns the target pixel
   size transformed into the target projection, instead of only converting if
   the target pixel size was not already projected in meters.
+
+Urban Nature Access
+===================
+* A user may now select which model inputs define the target projection and
+  pixel size, respectively, for the model outputs. If not specified, the
+  model will use the projection and pixel size of the LULC raster. In
+  addition, the Administrative Boundaries input's bounding box (buffered
+  by the search radius) will be used to constrain the processing extent.
+  (`#2877 <https://github.com/natcap/invest/issues/2877>`_)
+* Fixed a bug with how NoData pixels were being handled.
+  (`#2895 <https://github.com/natcap/invest/issues/2895>`_)
 
 Urban Stormwater Retention
 ==========================
