@@ -916,6 +916,7 @@ def execute(args):
         kwargs={
             'source_population_raster_path': args['population_raster_path'],
             'target_population_raster_path': file_registry['aligned_population'],
+            'target_nodata': FLOAT32_NODATA,
             'target_pixel_size': target_pixelsize,
             'target_bb': target_bounding_box,
             'target_projection_wkt': target_projection_wkt,
